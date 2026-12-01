@@ -1,0 +1,29 @@
+{
+  "id": "guide/settings",
+  "title": "Settings and more",
+  "description": "Themes, the moving background, updates and the suggestions forum.",
+  "source": "@site/../docs/guide/settings.md",
+  "sourceDirName": "guide",
+  "slug": "/guide/settings",
+  "permalink": "/BudgetTracker/docs/guide/settings",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Inkbottle011/BudgetTracker/edit/master/docs/../docs/guide/settings.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 9,
+  "frontMatter": {
+    "sidebar_position": 9,
+    "title": "Settings and more",
+    "description": "Themes, the moving background, updates and the suggestions forum."
+  },
+  "sidebar": "guide",
+  "previous": {
+    "title": "Privacy and security",
+    "permalink": "/BudgetTracker/docs/guide/privacy-and-security"
+  },
+  "next": {
+    "title": "Questions and problems",
+    "permalink": "/BudgetTracker/docs/guide/troubleshooting"
+  }
+}

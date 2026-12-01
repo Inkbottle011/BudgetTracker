@@ -1,5 +1,6 @@
 // Numbers for the dashboard, all for one period (a month or a year).
-import { isSavingsAccount, BankAccountRow, PendingCharge } from '../../bank/api'
+import { isSavingsAccount, BankAccountRow, PendingCharge, nextPaymentDue } from '../../bank/api'
+import { localToday } from '../../../shared/dates'
 import { sumByType, netSpent, netSaved, actualAmount } from './calculations'
 
 export type Period = 'day' | 'week' | 'month' | 'year'
@@ -147,11 +148,15 @@ export interface AccountGroup {
     total: number
     /** Card payments your bank hasn't posted yet, already taken off `total` */
     processing: number
+    /** Cards: the soonest payment due on a card with money owed, if you've entered due days */
+    nextDue: { date: string; days: number } | null
     accounts: (BankAccountRow & {
         balance: number | null
         /** Cards: payments still processing (taken off `balance`), and the balance the bank reports */
         processing: number
         reported: number | null
+        /** Cards: when the next payment is due, if you've entered its day */
+        due: { date: string; days: number } | null
     })[]
 }
 
@@ -160,7 +165,7 @@ export interface AccountGroup {
  * A card payment your bank hasn't posted yet already counts against what that card owes (never below
  * nothing), since the card company's balance only drops once the payment posts, a few days later.
  */
-export function accountsSummary(accounts: BankAccountRow[], pending: PendingCharge[] = []) {
+export function accountsSummary(accounts: BankAccountRow[], pending: PendingCharge[] = [], today = localToday()) {
     const group = (list: BankAccountRow[], isCard = false): AccountGroup => {
         const rows = list.map(a => {
             const reported = a.balance_current === null || a.balance_current === undefined ? null : Number(a.balance_current)
@@ -168,11 +173,14 @@ export function accountsSummary(accounts: BankAccountRow[], pending: PendingChar
                 .filter(p => p.money_in && p.bank_account_id === a.id)
                 .reduce((s, p) => s + Number(p.amount), 0))
             const balance = reported === null ? null : processing > 0 ? Math.max(0, round(reported - processing)) : reported
-            return { ...a, balance, processing, reported }
+            const due = isCard && a.payment_due_day ? nextPaymentDue(Number(a.payment_due_day), today) : null
+            return { ...a, balance, processing, reported, due }
         })
+        const owedDue = rows.filter(a => a.due && (a.balance ?? 0) > 0).map(a => a.due!).sort((x, y) => x.date.localeCompare(y.date))
         return {
             total: round(rows.reduce((s, a) => s + (a.balance ?? 0), 0)),
             processing: round(rows.reduce((s, a) => s + a.processing, 0)),
+            nextDue: owedDue[0] ?? null,
             accounts: rows,
         }
     }
@@ -180,6 +188,16 @@ export function accountsSummary(accounts: BankAccountRow[], pending: PendingChar
     const savings = accounts.filter(a => isSavingsAccount(a))
     const cash = accounts.filter(a => a.type === 'depository' && !isSavingsAccount(a))
     return { cash: group(cash), savings: group(savings), cards: group(cards, true), any: accounts.length > 0 }
+}
+
+/** Card payments due in the next 30 days, for "Coming up" (cards with money owed and a due day). */
+export function cardPaymentsDue(bank: { cards: AccountGroup }) {
+    return bank.cards.accounts
+        .filter(a => a.due && a.due.days <= 30 && (a.balance ?? 0) > 0)
+        .map(a => ({
+            id: `card-${a.id}`, name: `${a.name ?? 'Card'} payment`, date: a.due!.date,
+            type: 'expense', amount: a.balance as number, sub: 'Card payment due',
+        }))
 }
 
 export { activityDirection } from '../../../shared/money/direction'
