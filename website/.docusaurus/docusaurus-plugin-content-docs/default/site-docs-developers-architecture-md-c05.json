@@ -1,0 +1,25 @@
+{
+  "id": "developers/architecture",
+  "title": "How it works",
+  "description": "The pieces of Budget Tracker, how they fit together, and how the code is organised.",
+  "source": "@site/../docs/developers/architecture.md",
+  "sourceDirName": "developers",
+  "slug": "/developers/architecture",
+  "permalink": "/BudgetTracker/docs/developers/architecture",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Inkbottle011/BudgetTracker/edit/master/docs/../docs/developers/architecture.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 1,
+  "frontMatter": {
+    "sidebar_position": 1,
+    "title": "How it works",
+    "description": "The pieces of Budget Tracker, how they fit together, and how the code is organised."
+  },
+  "sidebar": "developers",
+  "next": {
+    "title": "Set up your own copy",
+    "permalink": "/BudgetTracker/docs/developers/setup"
+  }
+}

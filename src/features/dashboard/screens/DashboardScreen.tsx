@@ -53,7 +53,7 @@ export default function Dashboard() {
                     },
                 }}
             />
-            <ActivityList title="Coming up" items={logic.upcoming} empty="No subscriptions due in the next 30 days."
+            <ActivityList title="Coming up" items={logic.upcoming} empty="No subscriptions or card payments due in the next 30 days."
                 notice={logic.possibleSubscriptions > 0 ? {
                     text: logic.possibleSubscriptions === 1 ? '1 charge looks like a subscription you haven\'t added.'
                         : `${logic.possibleSubscriptions} charges look like subscriptions you haven't added.`,
@@ -87,7 +87,7 @@ export default function Dashboard() {
                     remainingDays={logic.daysLeft}
                     wide={wide}
                 />
-                <AccountsRow cash={logic.bank.cash} savings={logic.bank.savings} cards={logic.bank.cards} updatedAt={logic.updatedAt} wide={wide} />
+                <AccountsRow cash={logic.bank.cash} savings={logic.bank.savings} cards={logic.bank.cards} updatedAt={logic.updatedAt} wide={wide} onChanged={logic.reloadAccounts} />
 
                 {wide ? (
                     <View style={styles.columns}>

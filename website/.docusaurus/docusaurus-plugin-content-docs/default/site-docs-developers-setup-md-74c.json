@@ -1,0 +1,29 @@
+{
+  "id": "developers/setup",
+  "title": "Set up your own copy",
+  "description": "Everything needed to run your own copy of Budget Tracker, from an empty account to a live website.",
+  "source": "@site/../docs/developers/setup.md",
+  "sourceDirName": "developers",
+  "slug": "/developers/setup",
+  "permalink": "/BudgetTracker/docs/developers/setup",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Inkbottle011/BudgetTracker/edit/master/docs/../docs/developers/setup.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 2,
+  "frontMatter": {
+    "sidebar_position": 2,
+    "title": "Set up your own copy",
+    "description": "Everything needed to run your own copy of Budget Tracker, from an empty account to a live website."
+  },
+  "sidebar": "developers",
+  "previous": {
+    "title": "How it works",
+    "permalink": "/BudgetTracker/docs/developers/architecture"
+  },
+  "next": {
+    "title": "Linking banks (server setup)",
+    "permalink": "/BudgetTracker/docs/developers/linking-banks"
+  }
+}

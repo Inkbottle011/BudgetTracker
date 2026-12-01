@@ -1,0 +1,25 @@
+{
+  "id": "guide/troubleshooting",
+  "title": "Questions and problems",
+  "description": "What to do when something doesn't look right.",
+  "source": "@site/../docs/guide/troubleshooting.md",
+  "sourceDirName": "guide",
+  "slug": "/guide/troubleshooting",
+  "permalink": "/BudgetTracker/docs/guide/troubleshooting",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Inkbottle011/BudgetTracker/edit/master/docs/../docs/guide/troubleshooting.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 10,
+  "frontMatter": {
+    "sidebar_position": 10,
+    "title": "Questions and problems",
+    "description": "What to do when something doesn't look right."
+  },
+  "sidebar": "guide",
+  "previous": {
+    "title": "Settings and more",
+    "permalink": "/BudgetTracker/docs/guide/settings"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "developers/deploying",
+  "title": "Deploying",
+  "description": "What happens when you merge, and where each part of the app is published.",
+  "source": "@site/../docs/developers/deploying.md",
+  "sourceDirName": "developers",
+  "slug": "/developers/deploying",
+  "permalink": "/BudgetTracker/docs/developers/deploying",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Inkbottle011/BudgetTracker/edit/master/docs/../docs/developers/deploying.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 5,
+  "frontMatter": {
+    "sidebar_position": 5,
+    "title": "Deploying",
+    "description": "What happens when you merge, and where each part of the app is published."
+  },
+  "sidebar": "developers",
+  "previous": {
+    "title": "Testing",
+    "permalink": "/BudgetTracker/docs/developers/testing"
+  },
+  "next": {
+    "title": "Design",
+    "permalink": "/BudgetTracker/docs/developers/design"
+  }
+}

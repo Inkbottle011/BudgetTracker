@@ -1,0 +1,29 @@
+{
+  "id": "guide/subscriptions",
+  "title": "Subscriptions",
+  "description": "Rent, bills, streaming and other things that repeat.",
+  "source": "@site/../docs/guide/subscriptions.md",
+  "sourceDirName": "guide",
+  "slug": "/guide/subscriptions",
+  "permalink": "/BudgetTracker/docs/guide/subscriptions",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Inkbottle011/BudgetTracker/edit/master/docs/../docs/guide/subscriptions.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 5,
+  "frontMatter": {
+    "sidebar_position": 5,
+    "title": "Subscriptions",
+    "description": "Rent, bills, streaming and other things that repeat."
+  },
+  "sidebar": "guide",
+  "previous": {
+    "title": "Budget",
+    "permalink": "/BudgetTracker/docs/guide/budget"
+  },
+  "next": {
+    "title": "Linking a bank",
+    "permalink": "/BudgetTracker/docs/guide/linking-a-bank"
+  }
+}
