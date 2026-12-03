@@ -62,7 +62,11 @@ function MonthSection({ type, month, ...p }: BudgetViewProps & { type: BudgetTyp
                                 <Text style={styles.itemName} numberOfLines={2}>{item.name}</Text>
                                 <Text style={[styles.muted, tabular]}>Year: <Private kind="budget">{dollars(p.getRowTotal(item.id))}</Private></Text>
                             </View>
-                            {!isEditing && (
+                            {p.isRetired?.(item.id, month) ? (
+                                <View accessible accessibilityLabel={`${where}, retired`} style={styles.amountBtn}>
+                                    <Text style={[styles.amountText, styles.amountEmpty]}>Retired</Text>
+                                </View>
+                            ) : !isEditing && (
                                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={where} style={styles.amountBtn}
                                     onPress={() => { if (!p.editingCell) p.onCellPress(item.id, month, amount) }}>
                                     <Text style={[styles.amountText, amount === 0 && styles.amountEmpty]}><Private kind="budget">{dollars(amount)}</Private></Text>

@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../../../shared/supabase'
 import { BudgetItem, BudgetAmount, BudgetType } from './types'
 import { useToastContext } from '../../../shared/ui/ToastContext'
-import { cellAmount, rowTotal, monthTotal, sectionTotal, netByMonth, netTotal, parseBudgetInput, varies, sortItems } from './calculations'
-import { setEveryMonth, deleteBudgetItem, restoreBudgetItem, DeletedBudgetItem, copyYear, clearYear, saveOrder } from './data'
+import { cellAmount, rowTotal, monthTotal, sectionTotal, netByMonth, netTotal, parseBudgetInput, varies, sortItems, retiredFrom, isRetiredIn, monthLabel, retiredFromValue } from './calculations'
+import { setEveryMonth, deleteBudgetItem, restoreBudgetItem, DeletedBudgetItem, copyYear, clearYear, saveOrder, retireBudgetItem, undoRetire, bringBackBudgetItem } from './data'
 import { formatMoney } from '../../../shared/money/format'
 
 export function useBudgetLogic() {
@@ -51,13 +51,20 @@ export function useBudgetLogic() {
     const getNetByMonth = (month: number) => netByMonth(items, amounts, month)
     const getNetTotal = () => netTotal(items, amounts)
 
+    /** The last month of the year shown that an item can be planned for (before it retires). */
+    function lastPlannableMonth(itemId: string): number {
+        const from = retiredFrom(items.find(i => i.id === itemId) ?? {})
+        if (!from || from.year > year) return 12
+        return from.year < year ? 0 : from.month - 1
+    }
+
     async function handleCellSave(itemId: string, month: number, value: string, fillRight: boolean) {
         const amount = parseBudgetInput(value) // "1,200" and "$1,200" both save 1200
         const { data: { session } } = await supabase.auth.getSession()
         if (!session) return
 
         if (fillRight) {
-            for (let m = month; m <= 12; m++) {
+            for (let m = month; m <= lastPlannableMonth(itemId); m++) {
                 const { error } = await supabase.from('budget_amounts').upsert({
                     user_id: session.user.id,
                     budget_item_id: itemId,
@@ -98,8 +105,9 @@ export function useBudgetLogic() {
     /** One amount for every month of the year. */
     async function handleSetEveryMonth(itemId: string, value: string) {
         const amount = parseBudgetInput(value)
+        const months = lastPlannableMonth(itemId)
         try {
-            await setEveryMonth(itemId, year, amount)
+            await setEveryMonth(itemId, year, amount, months)
         } catch {
             fetchData()
             showToast('Failed to save', 'error')
@@ -107,7 +115,7 @@ export function useBudgetLogic() {
         }
         setAmounts(prev => [
             ...prev.filter(a => !(a.budget_item_id === itemId && a.year === year)),
-            ...Array.from({ length: 12 }, (_, i) => ({ id: '', user_id: '', budget_item_id: itemId, month: i + 1, year, amount })),
+            ...Array.from({ length: months }, (_, i) => ({ id: '', user_id: '', budget_item_id: itemId, month: i + 1, year, amount })),
         ])
         const name = items.find(i => i.id === itemId)?.name ?? 'Saved'
         showToast(`${name}: ${formatMoney(amount, { cents: amount % 1 !== 0 })} every month`)
@@ -120,7 +128,9 @@ export function useBudgetLogic() {
         let rows: Awaited<ReturnType<typeof copyYear>>
         try { rows = await copyYear(from, to, ids) } catch (e: any) { showToast(e?.message ?? `Couldn't copy ${from}`, 'error'); return }
         if (!rows.length) { showToast(`Nothing was planned in ${from} to copy`, 'info'); return }
-        setAmounts(prev => [...prev.filter(a => a.year !== to), ...rows.map(r => ({ id: '', ...r }))])
+        // The database skips months an item has retired: leave them out here too
+        const kept = rows.filter(r => !isRetiredIn(items.find(i => i.id === r.budget_item_id) ?? {}, to, r.month))
+        setAmounts(prev => [...prev.filter(a => a.year !== to), ...kept.map(r => ({ id: '', ...r }))])
         showToast(`Copied ${from}'s budget into ${to}`, 'success', {
             label: 'Undo',
             onPress: async () => {
@@ -196,6 +206,39 @@ export function useBudgetLogic() {
         })
     }
 
+    /** Retires an item from a month on (or changes the month it retires), with Undo in the message. */
+    async function handleRetire(id: string, retireYear: number, retireMonth: number) {
+        const item = items.find(i => i.id === id)
+        if (!item) return
+        const undo = await retireBudgetItem(item, retireYear, retireMonth)   // throws a message the window shows
+        const retired_from = retiredFromValue(retireYear, retireMonth)
+        setItems(prev => prev.map(i => (i.id === id ? { ...i, retired_from } : i)))
+        setAmounts(prev => prev.filter(a => !(a.budget_item_id === id && isRetiredIn({ retired_from }, a.year ?? year, a.month))))
+        const when = monthLabel({ year: retireYear, month: retireMonth })
+        showToast(`${item.name} retired from ${when}`, 'success', {
+            label: 'Undo',
+            onPress: async () => {
+                try { await undoRetire(undo); showToast(`${item.name} is back as it was`) }
+                catch (e: any) { showToast(e?.message ?? "Couldn't undo", 'error') }
+                await fetchData()
+            },
+        })
+    }
+
+    /** Makes a retired item a normal one again. */
+    async function handleBringBack(id: string) {
+        const item = items.find(i => i.id === id)
+        if (!item) return
+        try {
+            await bringBackBudgetItem(id)
+        } catch (e: any) {
+            showToast(e?.message ?? `Couldn't bring back ${item.name}`, 'error')
+            return
+        }
+        setItems(prev => prev.map(i => (i.id === id ? { ...i, retired_from: null } : i)))
+        showToast(`${item.name} is back in your budget. Plan an amount for it again.`)
+    }
+
     return {
         year, setYear,
         items, amounts, loading,
@@ -206,6 +249,7 @@ export function useBudgetLogic() {
         editingValue, setEditingValue,
         getAmount, getRowTotal, getMonthTotal, getSectionTotal,
         handleCellSave, handleAddItem, handleDeleteItem, handleSetEveryMonth, handleCopyLastYear, handleMoveItem,
+        handleRetire, handleBringBack,
         yearIsEmpty: items.length > 0 && !amounts.some(a => a.year === year && Number(a.amount) !== 0),
         varies: (itemId: string) => varies(amounts, itemId),
         getNetByMonth, getNetTotal,

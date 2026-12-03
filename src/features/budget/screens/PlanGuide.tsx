@@ -35,9 +35,11 @@ const PERIODS: Period[] = ['week', 'month', 'year']
 
 interface ReviewRow { name: string; type: BudgetType; text: string }
 
-export function PlanGuide({ year, items, amountFor, onClose, onSaved }: {
+export function PlanGuide({ year, items, allItems, amountFor, onClose, onSaved }: {
     year: number
     items: BudgetItem[]
+    /** Every item, retired ones too: a name you plan that matches a retired item brings it back */
+    allItems?: BudgetItem[]
     /** What an existing item is planned at per month right now */
     amountFor: (itemId: string) => number
     onClose: () => void
@@ -104,7 +106,7 @@ export function PlanGuide({ year, items, amountFor, onClose, onSaved }: {
         setSaving(true)
         setError(null)
         try {
-            const result = await applyPlan({ year, fromMonth, items: reviewItems, existing: items })
+            const result = await applyPlan({ year, fromMonth, items: reviewItems, existing: allItems ?? items })
             onSaved(result)
         } catch (e: any) {
             setError(e?.message ?? "Couldn't save your plan")

@@ -9,6 +9,8 @@ export interface BudgetItem {
     created_at: string
     /** Where it sits in its section; empty if never moved */
     position?: number | null
+    /** The month it retires ('YYYY-MM-01'): from then on it's no longer part of the budget. Empty if in use. */
+    retired_from?: string | null
 }
 
 export interface BudgetAmount {
