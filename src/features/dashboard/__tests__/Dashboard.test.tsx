@@ -176,3 +176,22 @@ describe('the transactions behind what is shown', () => {
         expect(await screen.findByText('Nothing in October yet.')).toBeTruthy()
     })
 })
+
+describe('retired budget categories', () => {
+    it("aren't part of the budget from the month they retire, but still are in earlier months", async () => {
+        fake.table('budget_items', { data: [
+            { id: 'food', name: 'Food', type: 'expense' }, { id: 'rent', name: 'Rent', type: 'expense' },
+            { id: 'gym', name: 'Gym', type: 'expense', retired_from: '2026-10-01' },
+        ] })
+        fake.table('budget_amounts', { data: [
+            { budget_item_id: 'food', year: 2026, month: 10, amount: 310 },
+            { budget_item_id: 'rent', year: 2026, month: 10, amount: 700 },
+            { budget_item_id: 'gym', year: 2026, month: 9, amount: 45 },
+        ] })
+        await render(<Dashboard />)
+        expect(await screen.findByText('October 2026')).toBeTruthy()
+        expect(screen.queryByText('Gym')).toBeNull()
+        await fireEvent.press(screen.getByLabelText('Previous month'))
+        expect(await screen.findByText('Gym')).toBeTruthy()
+    })
+})

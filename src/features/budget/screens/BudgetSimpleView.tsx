@@ -6,6 +6,7 @@ import { useTheme, useStyles, Palette, tabular } from '../../../shared/theme/the
 import { Button, Section, EmptyState, useIsWide } from '../../../shared/ui/ui'
 import { BudgetType, MONTHS, MONTH_NAMES, SECTIONS, SECTION_LABELS } from '../logic/types'
 import { BudgetViewProps, SectionHeading, AddItemRow, DeleteButton, dollars } from './BudgetTable'
+import { retiredFrom } from '../logic/calculations'
 import { Private } from '../../../shared/ui/Private'
 
 interface Props extends BudgetViewProps {
@@ -20,6 +21,9 @@ interface Props extends BudgetViewProps {
     onPlan: () => void
     onSplit: (item: BudgetViewProps['items'][number]) => void
     onRename: (item: BudgetViewProps['items'][number]) => void
+    onRetire: (item: BudgetViewProps['items'][number]) => void
+    /** The year shown, for "Retires in March" */
+    year: number
     onMove: (id: string, step: -1 | 1) => void
     /** Shown under the sections (categories not in your budget) */
     footer?: React.ReactNode
@@ -107,6 +111,8 @@ function SimpleRow({ item, first, reorder, ...p }: Props & { item: BudgetViewPro
     const amount = p.getAmount(item.id, p.month)
     const varies = p.varies(item.id)
     const when = varies ? `in ${MONTH_NAMES[p.month - 1]}` : 'a month'
+    // Retiring later (shown items aren't retired yet in the month shown)
+    const retiring = retiredFrom(item)
 
     const save = (everyMonth: boolean) => {
         setEditing(false)
@@ -119,6 +125,7 @@ function SimpleRow({ item, first, reorder, ...p }: Props & { item: BudgetViewPro
             <View style={s.rowTop}>
                 <View style={s.nameWrap}>
                     <Text style={s.name} numberOfLines={2}>{item.name}</Text>
+                    {retiring && <Text style={s.varies}>Retires in {MONTH_NAMES[retiring.month - 1]}{retiring.year !== p.year ? ` ${retiring.year}` : ''}</Text>}
                     {varies && (
                         <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${open ? 'Hide' : 'Show'} ${item.name} by month`} onPress={() => setOpen(!open)} hitSlop={6}>
                             <View style={s.variesRow}><Text style={s.varies}>Varies by month</Text><Text style={s.varies}>{open ? '▴' : '▾'}</Text></View>
@@ -164,6 +171,7 @@ function SimpleRow({ item, first, reorder, ...p }: Props & { item: BudgetViewPro
                             {item.type === 'expense' && (
                                 <Button small variant="ghost" label="Split into two" onPress={() => { setEditing(false); p.onSplit(item) }} />
                             )}
+                            <Button small variant="ghost" label="Retire" onPress={() => { setEditing(false); p.onRetire(item) }} />
                         </View>
                     </View>
                 </View>

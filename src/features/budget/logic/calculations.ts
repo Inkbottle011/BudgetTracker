@@ -1,5 +1,6 @@
 // Budget grid numbers, as plain functions so they can be tested without the screen.
 import { parseAmount } from '../../../shared/money/entry'
+import { MONTH_NAMES } from './types'
 import type { BudgetType } from './types'
 
 interface Item { id: string; type: BudgetType | string }
@@ -74,3 +75,35 @@ export function sortItems<T extends { position?: number | null; created_at?: str
     const pos = (i: T) => (i.position ?? Number.POSITIVE_INFINITY)
     return [...items].sort((a, b) => pos(a) - pos(b) || String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')))
 }
+
+// Retired items -----------------------------------------------------------------------------
+// An item can retire from a month on: from then it isn't part of the budget (nothing planned, not shown
+// as a choice), while earlier months and past transactions in it stay as they were.
+
+type MaybeRetired = { retired_from?: string | null }
+const monthKey = (year: number, month: number) => `${year}-${String(month).padStart(2, '0')}-01`
+
+/** The month an item retires, or null if it's in use. */
+export function retiredFrom(item: MaybeRetired): { year: number; month: number } | null {
+    if (!item.retired_from) return null
+    const [y, m] = String(item.retired_from).split('-').map(Number)
+    return { year: y, month: m }
+}
+
+/** Whether an item is retired in this month (it is from its retirement month on). */
+export function isRetiredIn(item: MaybeRetired, year: number, month: number): boolean {
+    return !!item.retired_from && monthKey(year, month) >= String(item.retired_from).slice(0, 10)
+}
+
+/** The items retired by this month. */
+export function retiredBy<T extends MaybeRetired>(items: T[], year: number, month: number): T[] {
+    return items.filter(i => isRetiredIn(i, year, month))
+}
+
+/** "March 2026" */
+export function monthLabel({ year, month }: { year: number; month: number }): string {
+    return `${MONTH_NAMES[month - 1]} ${year}`
+}
+
+/** The 'YYYY-MM-01' date saved for a month. */
+export const retiredFromValue = monthKey

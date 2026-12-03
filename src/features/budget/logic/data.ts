@@ -1,7 +1,7 @@
 // The budget's own tables (budget_items, budget_amounts). Other features read the budget through these.
 import { supabase } from '../../../shared/supabase'
 import { fetchAllRows } from '../../../shared/fetchAllRows'
-import { sortItems } from './calculations'
+import { sortItems, isRetiredIn, retiredFromValue } from './calculations'
 
 /** Every budget category (income, spending, savings, investment), oldest first. */
 export async function loadBudgetItems() {
@@ -18,10 +18,14 @@ export async function loadBudgetAmounts(): Promise<any[] | null> {
     }
 }
 
-/** Just the category names and their types, oldest first: for category pickers. */
+/** The category names and their types, oldest first, for category pickers: retired ones are left out. */
 export async function loadCategoryNames(): Promise<{ name: string; type: string }[] | null> {
-    const { data } = await supabase.from('budget_items').select('name, type').order('created_at')
-    return data ?? null
+    const { data } = await supabase.from('budget_items').select('name, type, retired_from').order('created_at')
+    if (!data) return null
+    const now = new Date()
+    return (data as any[])
+        .filter(i => !isRetiredIn(i, now.getFullYear(), now.getMonth() + 1))
+        .map(({ name, type }) => ({ name, type }))
 }
 
 async function userId(): Promise<string> {
@@ -44,13 +48,19 @@ export async function applyPlan({ year, fromMonth, items, existing }: {
     year: number
     fromMonth: number
     items: { name: string; type: string; monthly: number }[]
-    existing: { id: string; name: string; type: string }[]
+    existing: { id: string; name: string; type: string; retired_from?: string | null }[]
 }): Promise<{ added: number; updated: number }> {
     const user = await userId()
     let added = 0, updated = 0
     const rows: { user_id: string; budget_item_id: string; month: number; year: number; amount: number }[] = []
     for (const item of items) {
-        let id = existing.find(e => e.type === item.type && e.name.trim().toLowerCase() === item.name.trim().toLowerCase())?.id
+        const match = existing.find(e => e.type === item.type && e.name.trim().toLowerCase() === item.name.trim().toLowerCase())
+        let id = match?.id
+        // Planning a retired item brings it back
+        if (match && (match as { retired_from?: string | null }).retired_from) {
+            const { error } = await supabase.from('budget_items').update({ retired_from: null }).eq('id', match.id)
+            if (error) throw new Error(`Couldn't save your plan: ${error.message}`)
+        }
         if (id) updated++
         else {
             const { data, error } = await supabase.from('budget_items').insert({ user_id: user, name: item.name.trim(), type: item.type }).select().single()
@@ -64,10 +74,52 @@ export async function applyPlan({ year, fromMonth, items, existing }: {
     return { added, updated }
 }
 
-/** One amount for every month of the year. */
-export async function setEveryMonth(itemId: string, year: number, amount: number): Promise<void> {
+/** One amount for every month of the year (or only the first `months`, for an item retiring that year). */
+export async function setEveryMonth(itemId: string, year: number, amount: number, months = 12): Promise<void> {
     const user = await userId()
-    await saveAmounts(Array.from({ length: 12 }, (_, i) => ({ user_id: user, budget_item_id: itemId, month: i + 1, year, amount })))
+    await saveAmounts(Array.from({ length: months }, (_, i) => ({ user_id: user, budget_item_id: itemId, month: i + 1, year, amount })))
+}
+
+export interface RetireUndo {
+    itemId: string
+    /** The month it retired from before, if it was already retired */
+    previous: string | null
+    /** What was planned from the retirement month on (the database clears it) */
+    amounts: { budget_item_id: string; year: number; month: number; amount: number }[]
+}
+
+/**
+ * Retires an item from a month on. The database clears what was planned for it from that month (in
+ * every later year too) and won't let anything be planned there again; earlier months are kept.
+ */
+export async function retireBudgetItem(item: { id: string; name: string; retired_from?: string | null }, year: number, month: number): Promise<RetireUndo> {
+    const from = retiredFromValue(year, month)
+    const { data: rows, error: loadError } = await supabase.from('budget_amounts').select('budget_item_id, year, month, amount').eq('budget_item_id', item.id)
+    if (loadError) throw new Error(`Couldn't retire ${item.name}: ${loadError.message}`)
+    const { error } = await supabase.from('budget_items').update({ retired_from: from }).eq('id', item.id)
+    if (error) throw new Error(`Couldn't retire ${item.name}: ${error.message}`)
+    return {
+        itemId: item.id,
+        previous: item.retired_from ?? null,
+        amounts: ((rows ?? []) as any[])
+            .filter(r => r.budget_item_id === item.id && isRetiredIn({ retired_from: from }, r.year, r.month))
+            .map(r => ({ budget_item_id: r.budget_item_id, year: r.year, month: r.month, amount: Number(r.amount) })),
+    }
+}
+
+/** Undoes retiring: the month it had before (or none), then what was planned. */
+export async function undoRetire({ itemId, previous, amounts }: RetireUndo): Promise<void> {
+    const { error } = await supabase.from('budget_items').update({ retired_from: previous }).eq('id', itemId)
+    if (error) throw new Error(`Couldn't undo: ${error.message}`)
+    if (!amounts.length) return
+    const user = await userId()
+    await saveAmounts(amounts.map(a => ({ user_id: user, ...a })))
+}
+
+/** Makes a retired item a normal one again. What was planned after it retired was cleared, so it starts empty. */
+export async function bringBackBudgetItem(itemId: string): Promise<void> {
+    const { error } = await supabase.from('budget_items').update({ retired_from: null }).eq('id', itemId)
+    if (error) throw new Error(`Couldn't bring it back: ${error.message}`)
 }
 
 /**
