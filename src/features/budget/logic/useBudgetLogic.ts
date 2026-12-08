@@ -56,43 +56,17 @@ export function useBudgetLogic() {
         const { data: { session } } = await supabase.auth.getSession()
         if (!session) return
 
-        if (fillRight) {
-            for (let m = month; m <= 12; m++) {
-                const { error } = await supabase.from('budget_amounts').upsert({
-                    user_id: session.user.id,
-                    budget_item_id: itemId,
-                    month: m,
-                    year,
-                    amount,
-                }, { onConflict: 'budget_item_id,month,year' })
-
-                if (error) { fetchData(); setEditingCell(null); showToast('Failed to save', 'error'); return }
-
-                setAmounts(prev => {
-                    const filtered = prev.filter(a => !(a.budget_item_id === itemId && a.month === m && a.year === year))
-                    return [...filtered, { id: '', user_id: session.user.id, budget_item_id: itemId, month: m, year, amount }]
-                })
-            }
-            showToast('Saved for the rest of the year')
-        } else {
-            const { error } = await supabase.from('budget_amounts').upsert({
-                user_id: session.user.id,
-                budget_item_id: itemId,
-                month,
-                year,
-                amount,
-            }, { onConflict: 'budget_item_id,month,year' })
-
-            if (error) { fetchData(); setEditingCell(null); showToast('Failed to save', 'error'); return }
-
-            setAmounts(prev => {
-                const filtered = prev.filter(a => !(a.budget_item_id === itemId && a.month === month && a.year === year))
-                return [...filtered, { id: '', user_id: session.user.id, budget_item_id: itemId, month, year, amount }]
-            })
-            showToast('Saved!')
-        }
-
+        // This month, or (fill right) this month through December, in one save
+        const months = fillRight ? Array.from({ length: 13 - month }, (_, i) => month + i) : [month]
+        const rows = months.map(m => ({ user_id: session.user.id, budget_item_id: itemId, month: m, year, amount }))
+        const { error } = await supabase.from('budget_amounts').upsert(rows, { onConflict: 'budget_item_id,month,year' })
         setEditingCell(null)
+        if (error) { fetchData(); showToast('Failed to save', 'error'); return }
+        setAmounts(prev => [
+            ...prev.filter(a => !(a.budget_item_id === itemId && a.year === year && months.includes(a.month))),
+            ...rows.map(r => ({ id: '', ...r })),
+        ])
+        showToast(fillRight ? 'Saved for the rest of the year' : 'Saved!')
     }
 
     /** One amount for every month of the year. */

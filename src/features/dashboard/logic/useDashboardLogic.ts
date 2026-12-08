@@ -9,6 +9,7 @@ import { todayString } from '../../../shared/money/entry'
 import { Subscription, fetchSubscriptions, upcomingCharges, fetchDismissed, findRecurringCharges } from '../../subscriptions/api'
 import { attributeReimbursements } from './calculations'
 import { MONTH_NAMES } from '../../../shared/dates'
+import { roundCents } from '../../../shared/money/format'
 import {
     Period, periodRange, shiftAnchor, periodTitle, periodElapsed, daysLeftAfterToday,
     periodSummary, budgetRows, goalRows, accountsSummary, inRange,
@@ -91,7 +92,7 @@ export function useDashboardLogic() {
         ...pending.map(p => ({ id: `pending-${p.id}`, name: p.name, date: p.date, type: p.money_in ? 'income' : 'expense', amount: p.amount, sub: 'Pending' })),
         ...transactions,
     ].slice(0, 8)
-    const pendingSpent = Math.round(pending.filter(p => !p.money_in && inRange(p.date, range)).reduce((s, p) => s + p.amount, 0) * 100) / 100
+    const pendingSpent = roundCents(pending.filter(p => !p.money_in && inRange(p.date, range)).reduce((s, p) => s + p.amount, 0))
     // Repeating charges you haven't added as subscriptions yet (reviewed on the Subscriptions tab)
     const possibleSubscriptions = findRecurringCharges(transactions as any[], subscriptions, dismissed, today).length
 

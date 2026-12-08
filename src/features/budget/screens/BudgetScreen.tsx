@@ -28,6 +28,9 @@ export default function BudgetScreen() {
     const [guideOpen, setGuideOpen] = useState(false)
     const [splitting, setSplitting] = useState<BudgetItem | null>(null)
     const [renaming, setRenaming] = useState<BudgetItem | null>(null)
+    const [deleting, setDeleting] = useState<BudgetItem | null>(null)
+    const [layout, setLayout] = usePersistentState<'simple' | 'months'>('budgetLayout', 'simple', ['simple', 'months'])
+    const { showToast } = useToastContext()
     const stored = useTransactionStore(st => st.transactions)
     const [loadedTx, setLoadedTx] = useState<any[] | null>(null)
     useEffect(() => { if (!stored.length) loadAllTransactions().then(t => { if (t) setLoadedTx(t) }).catch(() => {}) }, [])
@@ -79,21 +82,12 @@ export default function BudgetScreen() {
         try { await addBudgetItem(name, 'expense'); showToast(`${name} added to your budget`); logic.reload() }
         catch (e: any) { showToast(e?.message ?? `Couldn't add ${name}`, 'error') }
     }
-    const [deleting, setDeleting] = useState<BudgetItem | null>(null)
-    const [layout, setLayout] = usePersistentState<'simple' | 'months'>('budgetLayout', 'simple', ['simple', 'months'])
-    const { showToast } = useToastContext()
     // An item's monthly amount right now: this month's, or its first planned month in another year
     const now = new Date()
     const isThisYear = logic.year === now.getFullYear()
     const shownMonth = isThisYear ? now.getMonth() + 1 : 1
-    const amountFor = (itemId: string) => {
-        if (isThisYear) {
-            const current = logic.getAmount(itemId, now.getMonth() + 1)
-            if (current > 0) return current
-        }
-        for (let m = 1; m <= 12; m++) { const a = logic.getAmount(itemId, m); if (a > 0) return a }
-        return 0
-    }
+    const amountFor = (itemId: string) =>
+        [shownMonth, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(m => logic.getAmount(itemId, m)).find(a => a > 0) ?? 0
 
     const view: BudgetViewProps = {
         items: logic.items,
@@ -113,7 +107,7 @@ export default function BudgetScreen() {
             logic.setEditingValue(current > 0 ? String(current) : '')
         },
         onCellChange: logic.setEditingValue,
-        onCellSave: (itemId, m, value, fillRight) => logic.handleCellSave(itemId, m, value, fillRight),
+        onCellSave: logic.handleCellSave,
         onCellCancel: () => logic.setEditingCell(null),
         getAmount: logic.getAmount,
         getRowTotal: logic.getRowTotal,

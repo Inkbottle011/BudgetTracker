@@ -2,6 +2,10 @@
 import { supabase } from '../../../shared/supabase'
 import { fetchAllRows } from '../../../shared/fetchAllRows'
 import { sortItems } from './calculations'
+import { roundCents } from '../../../shared/money/format'
+
+/** One planned amount, as saved. */
+type AmountRow = { user_id: string; budget_item_id: string; month: number; year: number; amount: number }
 
 /** Every budget category (income, spending, savings, investment), oldest first. */
 export async function loadBudgetItems() {
@@ -30,9 +34,12 @@ async function userId(): Promise<string> {
     return session.user.id
 }
 
-async function saveAmounts(rows: { user_id: string; budget_item_id: string; month: number; year: number; amount: number }[]) {
+/** Saves planned amounts, replacing what was there for the same item and month. */
+const upsertAmounts = (rows: Record<string, any>[]) => supabase.from('budget_amounts').upsert(rows, { onConflict: 'budget_item_id,month,year' })
+
+async function saveAmounts(rows: AmountRow[]) {
     if (!rows.length) return
-    const { error } = await supabase.from('budget_amounts').upsert(rows, { onConflict: 'budget_item_id,month,year' })
+    const { error } = await upsertAmounts(rows)
     if (error) throw new Error(`Couldn't save your plan: ${error.message}`)
 }
 
@@ -48,7 +55,7 @@ export async function applyPlan({ year, fromMonth, items, existing }: {
 }): Promise<{ added: number; updated: number }> {
     const user = await userId()
     let added = 0, updated = 0
-    const rows: { user_id: string; budget_item_id: string; month: number; year: number; amount: number }[] = []
+    const rows: AmountRow[] = []
     for (const item of items) {
         let id = existing.find(e => e.type === item.type && e.name.trim().toLowerCase() === item.name.trim().toLowerCase())?.id
         if (id) updated++
@@ -112,11 +119,11 @@ export async function splitBudgetItem({ item, into, share, existing }: {
         ...mine.map(r => ({ user_id: user, budget_item_id: item.id, year: r.year, month: r.month, amount: firstPart(Number(r.amount)) })),
         ...mine.map(r => {
             const amount = Number(r.amount)
-            return { user_id: user, budget_item_id: secondId!, year: r.year, month: r.month, amount: Math.round((amount - firstPart(amount) + had(r.year, r.month)) * 100) / 100 }
+            return { user_id: user, budget_item_id: secondId!, year: r.year, month: r.month, amount: roundCents(amount - firstPart(amount) + had(r.year, r.month)) }
         }),
     ]
     if (upserts.length) {
-        const { error } = await supabase.from('budget_amounts').upsert(upserts, { onConflict: 'budget_item_id,month,year' })
+        const { error } = await upsertAmounts(upserts)
         fail(error)
     }
     // What Undo needs: the old name, the item that was added (or the one that was added to), and every old amount
@@ -137,7 +144,7 @@ export async function undoSplit({ itemId, oldName, createdId, rows }: SplitUndo)
     fail((await supabase.from('budget_items').update({ name: oldName }).eq('id', itemId)).error)
     if (createdId) fail((await supabase.from('budget_items').delete().eq('id', createdId)).error)
     const keep = rows.filter(r => r.budget_item_id !== createdId)
-    if (keep.length) fail((await supabase.from('budget_amounts').upsert(keep, { onConflict: 'budget_item_id,month,year' })).error)
+    if (keep.length) fail((await upsertAmounts(keep)).error)
 }
 
 /** Everything needed to put a deleted budget item back exactly as it was. */
@@ -157,7 +164,7 @@ export async function restoreBudgetItem({ item, amounts }: DeletedBudgetItem): P
     const { error } = await supabase.from('budget_items').insert(item)
     if (error) throw new Error(`Couldn't bring back ${item.name}: ${error.message}`)
     if (amounts.length) {
-        const { error: amountsError } = await supabase.from('budget_amounts').upsert(amounts, { onConflict: 'budget_item_id,month,year' })
+        const { error: amountsError } = await upsertAmounts(amounts)
         if (amountsError) throw new Error(`${item.name} is back, but its amounts couldn't be restored: ${amountsError.message}`)
     }
 }
@@ -190,9 +197,9 @@ export async function mergeBudgetItems(source: { id: string } & Record<string, a
     const at = (year: number, month: number) => theirs.find(r => r.year === year && r.month === month)
     const upserts = mine.map(r => ({
         user_id: user, budget_item_id: target.id, year: r.year, month: r.month,
-        amount: Math.round((Number(r.amount) + Number(at(r.year, r.month)?.amount ?? 0)) * 100) / 100,
+        amount: roundCents(Number(r.amount) + Number(at(r.year, r.month)?.amount ?? 0)),
     }))
-    if (upserts.length) fail((await supabase.from('budget_amounts').upsert(upserts, { onConflict: 'budget_item_id,month,year' })).error)
+    if (upserts.length) fail((await upsertAmounts(upserts)).error)
     fail((await supabase.from('budget_items').delete().eq('id', source.id)).error)
     // Undo: the target's months go back to what they were (0 where it had nothing)
     const targetBefore = upserts.map(u => ({ ...u, amount: Number(at(u.year, u.month)?.amount ?? 0) }))
@@ -203,7 +210,7 @@ export async function undoMerge({ source, rows }: MergeUndo): Promise<void> {
     const { error } = await supabase.from('budget_items').insert(source)
     if (error) throw new Error(`Couldn't bring back ${source.name}: ${error.message}`)
     if (rows.length) {
-        const { error: e } = await supabase.from('budget_amounts').upsert(rows, { onConflict: 'budget_item_id,month,year' })
+        const { error: e } = await upsertAmounts(rows)
         if (e) throw new Error(`${source.name} is back, but its amounts couldn't be restored: ${e.message}`)
     }
 }
@@ -219,7 +226,7 @@ export async function copyYear(from: number, to: number, itemIds: string[]) {
         .filter(r => r.year === from && itemIds.includes(r.budget_item_id))
         .map(r => ({ user_id: user, budget_item_id: r.budget_item_id as string, month: r.month as number, year: to, amount: Number(r.amount) }))
     if (rows.length) {
-        const { error: e } = await supabase.from('budget_amounts').upsert(rows, { onConflict: 'budget_item_id,month,year' })
+        const { error: e } = await upsertAmounts(rows)
         if (e) throw new Error(`Couldn't copy ${from}: ${e.message}`)
     }
     return rows

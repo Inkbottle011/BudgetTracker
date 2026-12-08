@@ -19,7 +19,7 @@ async function renderScreen() {
     await fireEvent.press(screen.getByRole('button', { name: 'By month' }))
 }
 
-const upserts = () => fake.calls('budget_amounts').flatMap(c => c.ops.filter(o => o.method === 'upsert').map(o => o.args[0]))
+const upserts = () => fake.calls('budget_amounts').flatMap(c => c.ops.filter(o => o.method === 'upsert').flatMap(o => ([] as any[]).concat(o.args[0])))
 
 beforeEach(() => {
     fake.reset()

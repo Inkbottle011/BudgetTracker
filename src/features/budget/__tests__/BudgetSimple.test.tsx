@@ -6,7 +6,7 @@ import { fake } from '../../../../test/fakeSupabase'
 jest.mock('../../../shared/supabase', () => require('../../../../test/fakeSupabase').module)
 
 const showToast = jest.fn()
-const upserts = () => fake.calls('budget_amounts').flatMap(c => c.ops.filter(o => o.method === 'upsert').map(o => o.args[0]))
+const upserts = () => fake.calls('budget_amounts').flatMap(c => c.ops.filter(o => o.method === 'upsert').flatMap(o => ([] as any[]).concat(o.args[0])))
 const months = (id: string, amount: (m: number) => number) =>
     Array.from({ length: 12 }, (_, i) => ({ budget_item_id: id, month: i + 1, year: 2026, amount: amount(i + 1) }))
 
@@ -54,7 +54,7 @@ it('changes an amount for every month in one go', async () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Change Rent, $900 a month' }))
     await fireEvent.changeText(screen.getByLabelText('New amount for Rent'), '950')
     await fireEvent.press(screen.getByRole('button', { name: 'Every month' }))
-    const rows = upserts()[0]
+    const rows = upserts()
     expect(rows).toHaveLength(12)
     expect(rows.every((r: any) => r.amount === 950 && r.budget_item_id === 'rent' && r.year === 2026)).toBe(true)
     expect(showToast).toHaveBeenCalledWith('Rent: $950 every month')

@@ -9,7 +9,7 @@ const showToast = jest.fn()
 const wrapper = ({ children }: any) => <ToastContext.Provider value={{ showToast }}>{children}</ToastContext.Provider>
 
 const upserts = () => fake.calls('budget_amounts')
-    .flatMap(c => c.ops.filter(o => o.method === 'upsert').map(o => o.args[0]))
+    .flatMap(c => c.ops.filter(o => o.method === 'upsert').flatMap(o => ([] as any[]).concat(o.args[0])))
 
 async function setup() {
     const hook = await renderHook(() => useBudgetLogic(), { wrapper })
