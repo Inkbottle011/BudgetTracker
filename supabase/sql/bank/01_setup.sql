@@ -243,3 +243,25 @@ drop policy if exists "Users see their own pending charges" on public.bank_pendi
 create policy "Users see their own pending charges"
   on public.bank_pending_transactions for select to authenticated
   using (user_id = (select auth.uid()) and (select auth.jwt() ->> 'aal') = 'aal2');
+
+-- 7. Card payment due dates ------------------------------------------------------------
+-- Banks don't send them (SimpleFIN never does, Plaid only as a paid extra), so you enter the day of
+-- the month each card's payment is due. It's the one thing about an account the app can change:
+-- only on your own accounts, and only after two-factor sign-in, like everything else here.
+alter table public.bank_accounts add column if not exists payment_due_day smallint;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'bank_accounts_payment_due_day_check') then
+    alter table public.bank_accounts
+      add constraint bank_accounts_payment_due_day_check check (payment_due_day between 1 and 31);
+  end if;
+end $$;
+
+grant update (payment_due_day) on public.bank_accounts to authenticated;
+
+drop policy if exists "Users set their own card due dates" on public.bank_accounts;
+create policy "Users set their own card due dates"
+  on public.bank_accounts for update to authenticated
+  using (user_id = (select auth.uid()) and (select auth.jwt() ->> 'aal') = 'aal2')
+  with check (user_id = (select auth.uid()) and (select auth.jwt() ->> 'aal') = 'aal2');

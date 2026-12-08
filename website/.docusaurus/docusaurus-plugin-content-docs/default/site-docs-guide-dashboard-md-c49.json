@@ -1,0 +1,29 @@
+{
+  "id": "guide/dashboard",
+  "title": "Dashboard",
+  "description": "How the day, week, month or year is going against your plan.",
+  "source": "@site/../docs/guide/dashboard.md",
+  "sourceDirName": "guide",
+  "slug": "/guide/dashboard",
+  "permalink": "/BudgetTracker/docs/guide/dashboard",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Inkbottle011/BudgetTracker/edit/master/docs/../docs/guide/dashboard.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 2,
+  "frontMatter": {
+    "sidebar_position": 2,
+    "title": "Dashboard",
+    "description": "How the day, week, month or year is going against your plan."
+  },
+  "sidebar": "guide",
+  "previous": {
+    "title": "Getting started",
+    "permalink": "/BudgetTracker/docs/guide/getting-started"
+  },
+  "next": {
+    "title": "Transactions",
+    "permalink": "/BudgetTracker/docs/guide/transactions"
+  }
+}

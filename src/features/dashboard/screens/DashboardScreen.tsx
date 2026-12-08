@@ -10,6 +10,7 @@ import { BudgetList } from './BudgetList'
 import { MonthlyTrend } from './MonthlyTrend'
 import { ActivityList } from './ActivityList'
 import { useStyles, useTheme, Palette } from '../../../shared/theme/theme'
+import { GettingStarted } from '../../onboarding'
 
 const WIDE = 900
 
@@ -53,7 +54,7 @@ export default function Dashboard() {
                     },
                 }}
             />
-            <ActivityList title="Coming up" items={logic.upcoming} empty="No subscriptions due in the next 30 days."
+            <ActivityList title="Coming up" items={logic.upcoming} empty="No subscriptions or card payments due in the next 30 days."
                 notice={logic.possibleSubscriptions > 0 ? {
                     text: logic.possibleSubscriptions === 1 ? '1 charge looks like a subscription you haven\'t added.'
                         : `${logic.possibleSubscriptions} charges look like subscriptions you haven't added.`,
@@ -67,6 +68,7 @@ export default function Dashboard() {
     return (
         <ScrollView style={[styles.page, { backgroundColor: backdrop }]} contentContainerStyle={[styles.content, !wide && styles.contentNarrow]}>
             <View style={styles.inner}>
+                <GettingStarted onGo={tab => navigation?.navigate?.(tab)} />
                 <PeriodHeader
                     title={logic.title}
                     view={logic.view}
@@ -87,7 +89,7 @@ export default function Dashboard() {
                     remainingDays={logic.daysLeft}
                     wide={wide}
                 />
-                <AccountsRow cash={logic.bank.cash} savings={logic.bank.savings} cards={logic.bank.cards} updatedAt={logic.updatedAt} wide={wide} />
+                <AccountsRow cash={logic.bank.cash} savings={logic.bank.savings} cards={logic.bank.cards} updatedAt={logic.updatedAt} wide={wide} onChanged={logic.reloadAccounts} />
 
                 {wide ? (
                     <View style={styles.columns}>

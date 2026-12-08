@@ -1,0 +1,29 @@
+{
+  "id": "developers/testing",
+  "title": "Testing",
+  "description": "Running the tests, what they cover, and working test-first.",
+  "source": "@site/../docs/developers/testing.md",
+  "sourceDirName": "developers",
+  "slug": "/developers/testing",
+  "permalink": "/BudgetTracker/docs/developers/testing",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Inkbottle011/BudgetTracker/edit/master/docs/../docs/developers/testing.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 4,
+  "frontMatter": {
+    "sidebar_position": 4,
+    "title": "Testing",
+    "description": "Running the tests, what they cover, and working test-first."
+  },
+  "sidebar": "developers",
+  "previous": {
+    "title": "Linking banks (server setup)",
+    "permalink": "/BudgetTracker/docs/developers/linking-banks"
+  },
+  "next": {
+    "title": "Deploying",
+    "permalink": "/BudgetTracker/docs/developers/deploying"
+  }
+}

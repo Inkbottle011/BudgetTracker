@@ -1,0 +1,29 @@
+{
+  "id": "developers/design",
+  "title": "Design",
+  "description": "Colors, themes, type, spacing and building blocks: one look across every screen.",
+  "source": "@site/../docs/developers/design.md",
+  "sourceDirName": "developers",
+  "slug": "/developers/design",
+  "permalink": "/BudgetTracker/docs/developers/design",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Inkbottle011/BudgetTracker/edit/master/docs/../docs/developers/design.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 6,
+  "frontMatter": {
+    "sidebar_position": 6,
+    "title": "Design",
+    "description": "Colors, themes, type, spacing and building blocks: one look across every screen."
+  },
+  "sidebar": "developers",
+  "previous": {
+    "title": "Deploying",
+    "permalink": "/BudgetTracker/docs/developers/deploying"
+  },
+  "next": {
+    "title": "Making changes",
+    "permalink": "/BudgetTracker/docs/developers/contributing"
+  }
+}

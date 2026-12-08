@@ -10,7 +10,7 @@ import { Subscription, fetchSubscriptions, upcomingCharges, fetchDismissed, find
 import { attributeReimbursements } from './calculations'
 import {
     Period, periodRange, shiftAnchor, periodTitle, periodElapsed, daysLeftAfterToday,
-    periodSummary, budgetRows, goalRows, accountsSummary, inRange,
+    periodSummary, budgetRows, goalRows, accountsSummary, cardPaymentsDue, inRange,
 } from './summary'
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -83,9 +83,14 @@ export function useDashboardLogic() {
         : view === 'month' ? `in ${monthName}` : `in ${range.start.slice(0, 4)}`
     const periodEmpty = `Nothing ${where}${isCurrent ? ' yet' : ''}.`
 
-    const upcoming = upcomingCharges(subscriptions, 30).slice(0, 6).map(c => ({
-        id: c.id, name: c.name, date: c.nextDate, type: c.type, amount: c.amount, sub: c.recurring,
-    }))
+    const bank = accountsSummary(accounts, pending, today)
+    // Subscriptions and card payments due in the next 30 days, soonest first
+    const upcoming = [
+        ...upcomingCharges(subscriptions, 30).map(c => ({
+            id: c.id, name: c.name, date: c.nextDate, type: c.type, amount: c.amount, sub: c.recurring,
+        })),
+        ...cardPaymentsDue(bank),
+    ].sort((a, b) => String(a.date).localeCompare(String(b.date))).slice(0, 6)
     // Charges the bank hasn't posted yet: listed first, marked pending, and not in the totals
     const recent = [
         ...pending.map(p => ({ id: `pending-${p.id}`, name: p.name, date: p.date, type: p.money_in ? 'income' : 'expense', amount: p.amount, sub: 'Pending' })),
@@ -95,7 +100,6 @@ export function useDashboardLogic() {
     // Repeating charges you haven't added as subscriptions yet (reviewed on the Subscriptions tab)
     const possibleSubscriptions = findRecurringCharges(transactions as any[], subscriptions, dismissed, today).length
 
-    const bank = accountsSummary(accounts, pending)
     const updatedAt = accounts.map(a => a.balance_updated_at).filter(Boolean).sort().at(-1) ?? null
 
     return {
@@ -108,6 +112,7 @@ export function useDashboardLogic() {
         summary, plannedTotal: budget.totalPlanned,
         elapsed: periodElapsed(range, today), daysLeft: daysLeftAfterToday(range, today),
         budget, goals, upcoming, recent, bank, updatedAt, possibleSubscriptions, pendingSpent,
+        reloadAccounts: () => { loadAccountBalances().then(setAccounts).catch(() => {}) },
         periodTransactions, periodListTitle, periodEmpty,
     }
 }

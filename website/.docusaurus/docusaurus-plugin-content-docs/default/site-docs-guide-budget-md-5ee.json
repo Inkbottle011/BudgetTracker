@@ -1,0 +1,29 @@
+{
+  "id": "guide/budget",
+  "title": "Budget",
+  "description": "Planning how much to spend and save each month.",
+  "source": "@site/../docs/guide/budget.md",
+  "sourceDirName": "guide",
+  "slug": "/guide/budget",
+  "permalink": "/BudgetTracker/docs/guide/budget",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Inkbottle011/BudgetTracker/edit/master/docs/../docs/guide/budget.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 4,
+  "frontMatter": {
+    "sidebar_position": 4,
+    "title": "Budget",
+    "description": "Planning how much to spend and save each month."
+  },
+  "sidebar": "guide",
+  "previous": {
+    "title": "Transactions",
+    "permalink": "/BudgetTracker/docs/guide/transactions"
+  },
+  "next": {
+    "title": "Subscriptions",
+    "permalink": "/BudgetTracker/docs/guide/subscriptions"
+  }
+}

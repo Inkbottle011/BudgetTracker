@@ -1,0 +1,119 @@
+{
+  "docusaurus-plugin-content-docs": {
+    "default": {
+      "path": "/BudgetTracker/docs",
+      "versions": [
+        {
+          "name": "current",
+          "label": "Next",
+          "isLast": true,
+          "path": "/BudgetTracker/docs",
+          "mainDocId": "guide/getting-started",
+          "docs": [
+            {
+              "id": "developers/architecture",
+              "path": "/BudgetTracker/docs/developers/architecture",
+              "sidebar": "developers"
+            },
+            {
+              "id": "developers/contributing",
+              "path": "/BudgetTracker/docs/developers/contributing",
+              "sidebar": "developers"
+            },
+            {
+              "id": "developers/deploying",
+              "path": "/BudgetTracker/docs/developers/deploying",
+              "sidebar": "developers"
+            },
+            {
+              "id": "developers/design",
+              "path": "/BudgetTracker/docs/developers/design",
+              "sidebar": "developers"
+            },
+            {
+              "id": "developers/linking-banks",
+              "path": "/BudgetTracker/docs/developers/linking-banks",
+              "sidebar": "developers"
+            },
+            {
+              "id": "developers/setup",
+              "path": "/BudgetTracker/docs/developers/setup",
+              "sidebar": "developers"
+            },
+            {
+              "id": "developers/testing",
+              "path": "/BudgetTracker/docs/developers/testing",
+              "sidebar": "developers"
+            },
+            {
+              "id": "guide/budget",
+              "path": "/BudgetTracker/docs/guide/budget",
+              "sidebar": "guide"
+            },
+            {
+              "id": "guide/dashboard",
+              "path": "/BudgetTracker/docs/guide/dashboard",
+              "sidebar": "guide"
+            },
+            {
+              "id": "guide/getting-started",
+              "path": "/BudgetTracker/docs/guide/getting-started",
+              "sidebar": "guide"
+            },
+            {
+              "id": "guide/linking-a-bank",
+              "path": "/BudgetTracker/docs/guide/linking-a-bank",
+              "sidebar": "guide"
+            },
+            {
+              "id": "guide/privacy-and-security",
+              "path": "/BudgetTracker/docs/guide/privacy-and-security",
+              "sidebar": "guide"
+            },
+            {
+              "id": "guide/settings",
+              "path": "/BudgetTracker/docs/guide/settings",
+              "sidebar": "guide"
+            },
+            {
+              "id": "guide/splitting-expenses",
+              "path": "/BudgetTracker/docs/guide/splitting-expenses",
+              "sidebar": "guide"
+            },
+            {
+              "id": "guide/subscriptions",
+              "path": "/BudgetTracker/docs/guide/subscriptions",
+              "sidebar": "guide"
+            },
+            {
+              "id": "guide/transactions",
+              "path": "/BudgetTracker/docs/guide/transactions",
+              "sidebar": "guide"
+            },
+            {
+              "id": "guide/troubleshooting",
+              "path": "/BudgetTracker/docs/guide/troubleshooting",
+              "sidebar": "guide"
+            }
+          ],
+          "draftIds": [],
+          "sidebars": {
+            "guide": {
+              "link": {
+                "path": "/BudgetTracker/docs/guide/getting-started",
+                "label": "guide/getting-started"
+              }
+            },
+            "developers": {
+              "link": {
+                "path": "/BudgetTracker/docs/developers/architecture",
+                "label": "developers/architecture"
+              }
+            }
+          }
+        }
+      ],
+      "breadcrumbs": true
+    }
+  }
+}

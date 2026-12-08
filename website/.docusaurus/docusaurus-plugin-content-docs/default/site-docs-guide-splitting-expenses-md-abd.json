@@ -1,0 +1,29 @@
+{
+  "id": "guide/splitting-expenses",
+  "title": "Splitting expenses",
+  "description": "Keep track of who owes you, and count paybacks the right way.",
+  "source": "@site/../docs/guide/splitting-expenses.md",
+  "sourceDirName": "guide",
+  "slug": "/guide/splitting-expenses",
+  "permalink": "/BudgetTracker/docs/guide/splitting-expenses",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Inkbottle011/BudgetTracker/edit/master/docs/../docs/guide/splitting-expenses.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 7,
+  "frontMatter": {
+    "sidebar_position": 7,
+    "title": "Splitting expenses",
+    "description": "Keep track of who owes you, and count paybacks the right way."
+  },
+  "sidebar": "guide",
+  "previous": {
+    "title": "Linking a bank",
+    "permalink": "/BudgetTracker/docs/guide/linking-a-bank"
+  },
+  "next": {
+    "title": "Privacy and security",
+    "permalink": "/BudgetTracker/docs/guide/privacy-and-security"
+  }
+}
