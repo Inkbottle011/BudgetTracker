@@ -1,4 +1,4 @@
-import { periodRange, shiftAnchor, periodTitle, inRange, plannedForRange, periodElapsed, daysLeftAfterToday, periodSummary, budgetRows, goalRows, accountsSummary, activityDirection, budgetTone } from '../logic/summary'
+import { cardPaymentsDue,  periodRange, shiftAnchor, periodTitle, inRange, plannedForRange, periodElapsed, daysLeftAfterToday, periodSummary, budgetRows, goalRows, accountsSummary, activityDirection, budgetTone } from '../logic/summary'
 
 const tx = (date: string, type: string, amount: number, category_label = '', name = '') => ({ id: `${date}${type}${amount}${name}`, date, type, amount, category_label, name })
 
@@ -217,5 +217,37 @@ describe('card payments still processing', () => {
 
     it("works the same as before when there's nothing pending", () => {
         expect(accountsSummary([card] as any).cards.total).toBe(500)
+    })
+})
+
+describe('card payment due dates', () => {
+    const card = (over: object = {}) => ({ id: 'c1', name: 'Quicksilver', last_four: '4412', type: 'credit', subtype: 'credit card', balance_current: 500, balance_available: 1500, payment_due_day: 15, ...over })
+
+    it('each card knows when its next payment is due', () => {
+        const s = accountsSummary([card()] as any, [], '2026-12-01')
+        expect(s.cards.accounts[0].due).toEqual({ date: '2026-12-15', days: 14 })
+        expect(s.cards.nextDue).toEqual({ date: '2026-12-15', days: 14 })
+    })
+
+    it('the soonest card with money owed comes first; paid-off cards and cards without a day are left out', () => {
+        const s = accountsSummary([
+            card({ id: 'a', payment_due_day: 20 }),
+            card({ id: 'b', payment_due_day: 5, balance_current: 0 }),
+            card({ id: 'c', payment_due_day: null }),
+            card({ id: 'd', payment_due_day: 9 }),
+        ] as any, [], '2026-12-01')
+        expect(s.cards.nextDue).toEqual({ date: '2026-12-09', days: 8 })
+        expect(s.cards.accounts.find(a => a.id === 'c')!.due).toBeNull()
+    })
+
+    it('a card paid off by a payment still processing has nothing due', () => {
+        const pay = { id: 'p', date: '2026-11-30', amount: 500, money_in: true, name: 'Payment', bank_account_id: 'c1' }
+        expect(accountsSummary([card()] as any, [pay], '2026-12-01').cards.nextDue).toBeNull()
+    })
+
+    it('card payments due in the next 30 days are listed as coming up', () => {
+        expect(cardPaymentsDue(accountsSummary([card(), card({ id: 'z', name: null, last_four: '9', payment_due_day: null })] as any, [], '2026-12-01'))).toEqual([
+            { id: 'card-c1', name: 'Quicksilver payment', date: '2026-12-15', type: 'expense', amount: 500, sub: 'Card payment due' },
+        ])
     })
 })

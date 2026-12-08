@@ -1,0 +1,25 @@
+{
+  "id": "developers/contributing",
+  "title": "Making changes",
+  "description": "How work on Budget Tracker is done, from a branch to a merged pull request.",
+  "source": "@site/../docs/developers/contributing.md",
+  "sourceDirName": "developers",
+  "slug": "/developers/contributing",
+  "permalink": "/BudgetTracker/docs/developers/contributing",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Inkbottle011/BudgetTracker/edit/master/docs/../docs/developers/contributing.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 7,
+  "frontMatter": {
+    "sidebar_position": 7,
+    "title": "Making changes",
+    "description": "How work on Budget Tracker is done, from a branch to a merged pull request."
+  },
+  "sidebar": "developers",
+  "previous": {
+    "title": "Design",
+    "permalink": "/BudgetTracker/docs/developers/design"
+  }
+}

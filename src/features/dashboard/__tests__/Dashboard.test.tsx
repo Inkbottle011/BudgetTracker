@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, within } from '@testing-library/react-native'
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react-native'
 import Dashboard from '../screens/DashboardScreen'
 import { useTransactionStore } from '../../transactions/logic/useTransactionStore'
 import { fake } from '../../../../test/fakeSupabase'
@@ -177,12 +177,23 @@ describe('the transactions behind what is shown', () => {
     })
 })
 
-describe('getting started', () => {
-    it("shows what's left to set up at the top, and its buttons go to that page", async () => {
+describe('card payments due', () => {
+    const card = { id: 'c1', name: 'Quicksilver', last_four: '4412', type: 'credit', subtype: 'credit card', balance_current: 640, balance_available: 860, payment_due_day: 15 }
+
+    it('are listed in Coming up with what is owed', async () => {
+        fake.table('bank_accounts', { data: [card] })
         await render(<Dashboard />)
-        expect(await screen.findByText('Getting started')).toBeTruthy()
-        expect(screen.getByText('2 of 4 done')).toBeTruthy()   // has transactions and a budget
-        await fireEvent.press(screen.getByText('Add subscriptions'))
-        expect(mockNavigate).toHaveBeenCalledWith('Subscriptions')
+        expect(await screen.findByText('Quicksilver payment')).toBeTruthy()
+        expect(screen.getByText('Card payment due')).toBeTruthy()
+    })
+
+    it('setting a due date loads the balances again', async () => {
+        fake.table('bank_accounts', call => call.ops.some((o: any) => o.method === 'update') ? { data: null, error: null } : { data: [{ ...card, payment_due_day: null }] })
+        await render(<Dashboard />)
+        await fireEvent.press(await screen.findByLabelText('Owed on cards, show accounts'))
+        await fireEvent.press(screen.getByLabelText('Add due date for Quicksilver ••4412'))
+        const before = fake.calls('bank_accounts').length
+        await fireEvent.press(screen.getByLabelText('The 15th'))
+        await waitFor(() => expect(fake.calls('bank_accounts').length).toBeGreaterThan(before + 1))
     })
 })

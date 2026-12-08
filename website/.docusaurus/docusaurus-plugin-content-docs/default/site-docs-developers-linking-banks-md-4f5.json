@@ -1,0 +1,29 @@
+{
+  "id": "developers/linking-banks",
+  "title": "Linking banks (server setup)",
+  "description": "Setting up Plaid and SimpleFIN on the server, and exactly what gets imported.",
+  "source": "@site/../docs/developers/linking-banks.md",
+  "sourceDirName": "developers",
+  "slug": "/developers/linking-banks",
+  "permalink": "/BudgetTracker/docs/developers/linking-banks",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Inkbottle011/BudgetTracker/edit/master/docs/../docs/developers/linking-banks.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 3,
+  "frontMatter": {
+    "sidebar_position": 3,
+    "title": "Linking banks (server setup)",
+    "description": "Setting up Plaid and SimpleFIN on the server, and exactly what gets imported."
+  },
+  "sidebar": "developers",
+  "previous": {
+    "title": "Set up your own copy",
+    "permalink": "/BudgetTracker/docs/developers/setup"
+  },
+  "next": {
+    "title": "Testing",
+    "permalink": "/BudgetTracker/docs/developers/testing"
+  }
+}

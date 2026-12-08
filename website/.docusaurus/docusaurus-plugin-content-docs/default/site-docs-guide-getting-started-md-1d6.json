@@ -1,0 +1,25 @@
+{
+  "id": "guide/getting-started",
+  "title": "Getting started",
+  "description": "Create your account and get set up in a few minutes.",
+  "source": "@site/../docs/guide/getting-started.md",
+  "sourceDirName": "guide",
+  "slug": "/guide/getting-started",
+  "permalink": "/BudgetTracker/docs/guide/getting-started",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Inkbottle011/BudgetTracker/edit/master/docs/../docs/guide/getting-started.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 1,
+  "frontMatter": {
+    "sidebar_position": 1,
+    "title": "Getting started",
+    "description": "Create your account and get set up in a few minutes."
+  },
+  "sidebar": "guide",
+  "next": {
+    "title": "Dashboard",
+    "permalink": "/BudgetTracker/docs/guide/dashboard"
+  }
+}

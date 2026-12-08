@@ -1,7 +1,7 @@
 // Linked banks, from the app's side. All bank access happens in the "bank" server function;
 // the app never sees or stores a bank token.
 import { supabase } from '../../../shared/supabase'
-import { addDays } from '../../../shared/dates'
+import { addDays, toDateString, daysInMonth } from '../../../shared/dates'
 import { transactionsByIds } from '../../transactions/api'
 
 export interface LinkedBank {
@@ -25,6 +25,8 @@ export interface BankAccountRow {
     balance_current?: number | string | null
     balance_available?: number | string | null
     balance_updated_at?: string | null
+    /** Cards: the day of the month the payment is due (you enter it; banks don't send it) */
+    payment_due_day?: number | null
 }
 
 const toNumber = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v))
@@ -185,8 +187,34 @@ export function isSavingsAccount(a: { type?: string | null; subtype?: string | n
 /** Latest balances of every linked account, for the dashboard. */
 export async function loadAccountBalances(): Promise<BankAccountRow[]> {
     const { data } = await supabase.from('bank_accounts')
-        .select('id, name, last_four, type, subtype, balance_current, balance_available, balance_updated_at')
+        .select('id, name, last_four, type, subtype, balance_current, balance_available, balance_updated_at, payment_due_day')
     return (data ?? []) as BankAccountRow[]
+}
+
+/**
+ * The next date a card payment is due, given the day of the month (1-31) and today.
+ * In shorter months it's the last day (31 → February 28). Today counts as still to come.
+ */
+export function nextPaymentDue(day: number, today: string): { date: string; days: number } {
+    const [y, m] = today.split('-').map(Number)
+    const inMonth = (year: number, month0: number) =>
+        toDateString(new Date(year, month0, Math.min(day, daysInMonth(year, month0))))
+    let date = inMonth(y, m - 1)
+    if (date < today) date = inMonth(y, m)
+    const days = Math.round((new Date(`${date}T12:00:00`).getTime() - new Date(`${today}T12:00:00`).getTime()) / 86_400_000)
+    return { date, days }
+}
+
+/** "today", "tomorrow" or "in 9 days". */
+export function dueIn(days: number): string {
+    return days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`
+}
+
+/** Saves the day of the month a card's payment is due, or clears it (null). */
+export async function setCardDueDay(accountId: string, day: number | null): Promise<void> {
+    if (day !== null && !(Number.isInteger(day) && day >= 1 && day <= 31)) throw new Error('Pick a day from 1 to 31.')
+    const { error } = await supabase.from('bank_accounts').update({ payment_due_day: day }).eq('id', accountId)
+    if (error) throw new Error("Couldn't save the due date. Check your connection and try again.")
 }
 
 export interface PendingCharge {
