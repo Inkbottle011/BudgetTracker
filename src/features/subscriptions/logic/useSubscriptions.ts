@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react'
 import { useFocusEffect } from '@react-navigation/native'
 import { supabase } from '../../../shared/supabase'
 import { useTransactionStore, loadAllTransactions, subscriptionChargeIds, linkSubscriptionCharges } from '../../transactions/api'
-import { loadCategoryNames } from '../../budget/api'
+import { loadCategoriesByType } from '../../budget/api'
 import { useToastContext } from '../../../shared/ui/ToastContext'
 import {
     Subscription, fetchSubscriptions, syncSubscriptionCharges, localToday, addDays, monthlyAmount, hasEnded, nextCharge,
@@ -10,6 +10,7 @@ import {
 } from './subscriptions'
 import { findRecurringCharges, findPriceChanges, type RecurringSuggestion, type PriceChange } from './detect'
 import { formatMoney } from '../../../shared/money/format'
+import { capitalize } from '../../../shared/text'
 
 export interface SubscriptionDraft {
     id?: string
@@ -30,7 +31,7 @@ export function emptyDraft(): SubscriptionDraft {
 export function draftFrom(s: Subscription): SubscriptionDraft {
     return {
         id: s.id,
-        type: s.type.charAt(0).toUpperCase() + s.type.slice(1),
+        type: capitalize(s.type),
         name: s.name,
         amount: String(s.amount),
         category: s.category_label || '',
@@ -84,14 +85,8 @@ export function useSubscriptions() {
     }
 
     async function loadCategories() {
-        const data = await loadCategoryNames()
-        if (!data) return
-        const grouped: Record<string, string[]> = { Income: [], Expense: [], Savings: [], Investment: [] }
-        data.forEach(item => {
-            const key = item.type.charAt(0).toUpperCase() + item.type.slice(1)
-            if (grouped[key]) grouped[key].push(item.name)
-        })
-        setBudgetCategories(grouped)
+        const grouped = await loadCategoriesByType()
+        if (grouped) setBudgetCategories(grouped)
     }
 
     useFocusEffect(useCallback(() => {

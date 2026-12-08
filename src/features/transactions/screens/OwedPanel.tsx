@@ -56,7 +56,6 @@ export function OwedPanel({ transactions, onChanged }: Props) {
             name: `${share.person} paid back`,
             note: `For ${expense.name || 'expense'}`,
             category_label: expense.category_label || '',
-            category_id: null,
             date: todayString(),
             reimburses_id: expense.id,
         }).select('id').single()

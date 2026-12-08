@@ -9,6 +9,7 @@ import { useTheme, useStyles, Palette, tabular } from '../../../shared/theme/the
 import { Page, PageTitle, Section, Button, EmptyState, useIsWide } from '../../../shared/ui/ui'
 import { formatMoney } from '../../../shared/money/format'
 import { Private } from '../../../shared/ui/Private'
+import { capitalize } from '../../../shared/text'
 
 export default function SubscriptionsScreen() {
     const s = useSubscriptions()
@@ -174,7 +175,7 @@ function SubscriptionRow({ sub, first, onEdit, onStatus, onDelete }: { sub: Subs
     const { c: C } = useTheme()
     const styles = useStyles(makeStyles)
     const [confirm, setConfirm] = useState<null | 'cancel' | 'delete'>(null)
-    const typeLabel = sub.type.charAt(0).toUpperCase() + sub.type.slice(1)
+    const typeLabel = capitalize(sub.type)
     const next = nextCharge(sub)
     const today = localToday()
     const ended = sub.status === 'cancelled' || (!!sub.end_date && sub.end_date < today)

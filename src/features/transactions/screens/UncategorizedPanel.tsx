@@ -9,6 +9,7 @@ import { groupUncategorized, categoriesFor, UncategorizedGroup } from '../logic/
 import { DEFAULT_CATEGORIES } from '../logic/types'
 import { useToastContext } from '../../../shared/ui/ToastContext'
 import { Private } from '../../../shared/ui/Private'
+import { capitalize } from '../../../shared/text'
 
 interface Props {
     transactions: any[]
@@ -37,7 +38,7 @@ export function UncategorizedPanel({ transactions, budgetCategories, onChanged }
         // Your categories for each type: your budget's, plus any you've used on a transaction
         const available: Record<string, string[]> = {}
         for (const type of TYPES) {
-            const key = type.charAt(0).toUpperCase() + type.slice(1)
+            const key = capitalize(type)
             const fromBudget = budgetCategories[key] ?? []
             const used = transactions.filter(t => t.type === type && t.category_label).map(t => String(t.category_label))
             const base = fromBudget.length ? fromBudget : (DEFAULT_CATEGORIES[key] ?? [])

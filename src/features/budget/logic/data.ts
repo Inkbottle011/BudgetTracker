@@ -3,6 +3,7 @@ import { supabase } from '../../../shared/supabase'
 import { fetchAllRows } from '../../../shared/fetchAllRows'
 import { sortItems } from './calculations'
 import { roundCents } from '../../../shared/money/format'
+import { capitalize } from '../../../shared/text'
 
 /** One planned amount, as saved. */
 type AmountRow = { user_id: string; budget_item_id: string; month: number; year: number; amount: number }
@@ -26,6 +27,18 @@ export async function loadBudgetAmounts(): Promise<any[] | null> {
 export async function loadCategoryNames(): Promise<{ name: string; type: string }[] | null> {
     const { data } = await supabase.from('budget_items').select('name, type').order('created_at')
     return data ?? null
+}
+
+/**
+ * Your categories grouped the way category pickers show them: { Income: [...], Expense: [...], … }.
+ * Paybacks use the spending categories and withdrawals the savings ones. Null if they couldn't be loaded.
+ */
+export async function loadCategoriesByType(): Promise<Record<string, string[]> | null> {
+    const data = await loadCategoryNames()
+    if (!data) return null
+    const grouped: Record<string, string[]> = { Income: [], Expense: [], Savings: [], Investment: [] }
+    for (const item of data) grouped[capitalize(item.type)]?.push(item.name)
+    return { ...grouped, Reimbursement: grouped.Expense, Withdrawal: grouped.Savings }
 }
 
 async function userId(): Promise<string> {

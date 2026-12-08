@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../../../shared/supabase'
 import { loadAllTransactions, deleteTransactions, restoreTransactions } from './data'
-import { loadCategoryNames } from '../../budget/api'
+import { loadCategoriesByType } from '../../budget/api'
 import { useTransactionStore } from './useTransactionStore'
 import { EditingTransaction } from './types'
 import { useToastContext } from '../../../shared/ui/ToastContext'
@@ -10,11 +10,13 @@ import { filterTransactions, sortTransactions, toCSV, DatePreset } from './listL
 import { useTransactionFilters, activeRange } from './filters'
 import { usePersistentState } from '../../../shared/usePersistentState'
 import { totalShares } from './splits'
+import { capitalize } from '../../../shared/text'
+import { money } from '../../../shared/money/format'
 
 export function useTransactionLogic() {
     const { transactions, setTransactions } = useTransactionStore()
     const { showToast } = useToastContext()
-    
+
     // Add form state
     const [type, setType] = useState('Expense')
     const [category, setCategory] = useState('')
@@ -28,16 +30,16 @@ export function useTransactionLogic() {
     const [splits, setSplits] = useState<{ person: string; amount: string }[]>([])
     const [saving, setSaving] = useState(false)
     const [success, setSuccess] = useState(false)
-    
+
     // Edit state
     const [editingTransaction, setEditingTransaction] = useState<EditingTransaction | null>(null)
-    
+
     // Select/delete state
     const [selectMode, setSelectMode] = useState(false)
     const [selected, setSelected] = useState<Set<string>>(new Set())
     const [deleting, setDeleting] = useState(false)
     const [confirmDelete, setConfirmDelete] = useState(false)
-    
+
     // Search/filter/sort state
     const [search, setSearch] = useState('')
     const filters = useTransactionFilters()
@@ -49,14 +51,14 @@ export function useTransactionLogic() {
     const [showFilters, setShowFilters] = useState(false)
     const [sort, setSort] = usePersistentState<{ col: string; dir: 'asc' | 'desc' }>('transactionSort', { col: 'date', dir: 'desc' })
     const sortCol = sort.col, sortDir = sort.dir
-    
+
     const [page, setPage] = useState(0)
     const PAGE_SIZE = 20
     const [budgetCategories, setBudgetCategories] = useState<Record<string, string[]>>({
         Income: [], Expense: [], Savings: [], Investment: []
     })
     const [showImport, setShowImport] = useState(false)
-    
+
     useEffect(() => { setPage(0) }, [search, filterType, filterFrom, filterTo, filters.category])
     useEffect(() => {
         filters.load()
@@ -68,7 +70,7 @@ export function useTransactionLogic() {
         const data = await loadAllTransactions()
         if (data) setTransactions(data)
     }
-    
+
     // Split rows that have something typed in them
     const filledSplits = () => splits.filter(r => r.person.trim() || r.amount.trim())
 
@@ -108,16 +110,16 @@ export function useTransactionLogic() {
         setSplits([])
         setErrors(e => ({ ...e, split: undefined }))
     }
-    
+
     // Pick a past transaction from the name suggestions: fill in its details
     function applySuggestion(t: { name?: string; amount: number; type: string; category_label?: string }) {
         setName(t.name || '')
         setAmount(String(t.amount))
-        setType(t.type.charAt(0).toUpperCase() + t.type.slice(1))
+        setType(capitalize(t.type))
         setCategory(t.category_label || '')
         setErrors({})
     }
-    
+
     /** Saves the add form. Resolves true when the transaction was added. */
     async function handleAdd(): Promise<boolean> {
         const { data: { session } } = await supabase.auth.getSession()
@@ -129,7 +131,6 @@ export function useTransactionLogic() {
         const { data: created, error } = await supabase.from('transactions').insert({
             user_id: session.user.id,
             type: type.toLowerCase(),
-            category_id: null,
             amount: Math.abs(parseAmount(amount)!),
             name: name.trim(),
             note: details.trim(),
@@ -137,14 +138,15 @@ export function useTransactionLogic() {
             date: parseDate(date)!,
         }).select('id').single()
         if (!error) {
-            let message = 'Transaction added!'
+            let message = 'Transaction added!', failed = false
             if (shares.length && created?.id) {
                 const { error: shareError } = await supabase.from('split_shares').insert(
                     shares.map(r => ({ expense_id: created.id, person: r.person.trim(), amount: Math.abs(parseAmount(r.amount)!) })),
                 )
-                message = shareError
+                failed = !!shareError
+                message = failed
                     ? "Transaction added, but who owes you couldn't be saved"
-                    : `Transaction added! $${totalShares(shares).toFixed(2)} is owed to you.`
+                    : `Transaction added! ${money(totalShares(shares))} is owed to you.`
             }
             // Keep the type and date for the next entry; clear the rest
             setAmount(''); setDetails(''); setCategory(''); setName(''); setDate(parseDate(date)!)
@@ -152,7 +154,7 @@ export function useTransactionLogic() {
             setSuccess(true)
             setTimeout(() => setSuccess(false), 2000)
             fetchTransactions()
-            if (message.includes("couldn't")) showToast(message, 'error')
+            if (failed) showToast(message, 'error')
             else showToast(message)
         } else {
             showToast('Failed to add transaction', 'error')
@@ -160,7 +162,7 @@ export function useTransactionLogic() {
         setSaving(false)
         return !error
     }
-    
+
     async function handleSaveEdit() {
         if (!editingTransaction) return
         const editAmount = parseAmount(editingTransaction.amount)
@@ -194,7 +196,7 @@ export function useTransactionLogic() {
         else showToast(message?.ok ?? 'Transaction updated!')
         setSaving(false)
     }
-    
+
     /**
      * Renames one transaction, or every one from the same place (and remembers the name for future
      * imports). The original wording is kept so duplicate checks and matching still work.
@@ -226,7 +228,7 @@ export function useTransactionLogic() {
         if (selectMode) { toggleSelect(t.id); return }
         setEditingTransaction({
             id: t.id,
-            type: t.type.charAt(0).toUpperCase() + t.type.slice(1),
+            type: capitalize(t.type),
             category: t.category_label || '',
             name: t.name || '',
             startName: t.name || '',
@@ -244,7 +246,7 @@ export function useTransactionLogic() {
         if (!original) return
         if (await handleDuplicate(original)) setEditingTransaction(null)
     }
-    
+
     function toggleSelect(id: string) {
         setSelected(prev => {
             const next = new Set(prev)
@@ -253,13 +255,13 @@ export function useTransactionLogic() {
             return next
         })
     }
-    
+
     function exitSelectMode() {
         setSelectMode(false)
         setSelected(new Set())
         setConfirmDelete(false)
     }
-    
+
     async function handleDelete() {
         if (selected.size === 0) return
         setDeleting(true)
@@ -286,12 +288,12 @@ export function useTransactionLogic() {
         }
         setDeleting(false)
     }
-    
+
     function handleSort(col: string) {
         if (sortCol === col) setSort({ col, dir: sortDir === 'asc' ? 'desc' : 'asc' })
         else setSort({ col, dir: 'asc' })
     }
-    
+
     function exportToCSV() {
         const blob = new Blob([toCSV(totalRows)], { type: 'text/csv' })
         const url = URL.createObjectURL(blob)
@@ -304,24 +306,10 @@ export function useTransactionLogic() {
     }
 
     async function fetchBudgetCategories() {
-        const { data: { session } } = await supabase.auth.getSession()
-        if (!session) return
-        const data = await loadCategoryNames()
-
-        if (data && data.length > 0) {
-            const grouped: Record<string, string[]> = {
-                Income: [], Expense: [], Savings: [], Investment: []
-            }
-            data.forEach(item => {
-                const key = item.type.charAt(0).toUpperCase() + item.type.slice(1)
-                if (grouped[key]) grouped[key].push(item.name)
-            })
-            grouped.Reimbursement = grouped.Expense // paybacks go against spending categories
-            grouped.Withdrawal = grouped.Savings    // withdrawals come out of savings categories
-            setBudgetCategories(grouped)
-        }
+        const grouped = await loadCategoriesByType()
+        if (grouped) setBudgetCategories(grouped)
     }
-    
+
     /** Adds a copy of a transaction, dated today. Resolves true when it was saved. */
     async function handleDuplicate(t: any): Promise<boolean> {
         const { data: { session } } = await supabase.auth.getSession()
@@ -329,7 +317,6 @@ export function useTransactionLogic() {
         const { error } = await supabase.from('transactions').insert({
             user_id: session.user.id,
             type: t.type,
-            category_id: null,
             amount: t.amount,
             name: t.name,
             note: t.note,
@@ -344,16 +331,16 @@ export function useTransactionLogic() {
         }
         return !error
     }
-    
+
     const totalRows = sortTransactions(
         filterTransactions(transactions, { search, type: filterType, from: filterFrom, to: filterTo, category: filters.category }),
         sortCol, sortDir,
     )
-    
+
     const rows = totalRows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
     const totalPages = Math.ceil(totalRows.length / PAGE_SIZE)
     const filtering = !!(search.trim() || filterType || filterFrom || filterTo || filters.category)
-    
+
     return {
         type, setType, category, setCategory, amount, setAmount,
         details, setDetails, date, setDate, name, setName,

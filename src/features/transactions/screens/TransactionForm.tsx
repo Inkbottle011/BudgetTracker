@@ -8,6 +8,7 @@ import { SplitSection } from './SplitSection'
 import { EditingTransaction } from '../logic/types'
 import { merchantKey } from '../../../shared/money/entry'
 import { amountText } from '../logic/listLogic'
+import { capitalize } from '../../../shared/text'
 
 interface Props {
     // Add form
@@ -185,7 +186,7 @@ export function TransactionForm({
                                 <View style={{ flex: 1, minWidth: 0 }}>
                                     <Text style={styles.suggestName} numberOfLines={1}>{t.name}</Text>
                                     <Text style={styles.suggestMeta} numberOfLines={1}>
-                                        {[t.type.charAt(0).toUpperCase() + t.type.slice(1), t.category_label].filter(Boolean).join(' · ')}
+                                        {[capitalize(t.type), t.category_label].filter(Boolean).join(' · ')}
                                     </Text>
                                 </View>
                                 <Text style={[styles.suggestAmount, tabular, { color: shown.direction === 'in' ? C.good : shown.direction === 'move' ? C.move : C.ink }]}>

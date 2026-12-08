@@ -5,6 +5,7 @@ import {
     TextInputProps, ViewStyle, StyleProp, useWindowDimensions,
 } from 'react-native'
 import { useStyles, useTheme, typeColors } from '../theme/theme'
+import { capitalize } from '../text'
 
 /** True on screens wide enough for side-by-side layouts. */
 export function useIsWide(breakpoint = 900) {
@@ -178,7 +179,7 @@ export function Segmented<T extends string>({ value, onChange, options, style }:
 export function TypeBadge({ type }: { type: string }) {
     const { c } = useTheme()
     const { fg, bg } = typeColors(type, c)
-    const label = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase()
+    const label = capitalize(type.toLowerCase())
     return (
         <View style={[styles.badge, { backgroundColor: bg }]}>
             <Text style={[styles.badgeText, { color: fg }]}>{label}</Text>
