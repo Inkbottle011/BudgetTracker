@@ -1,4 +1,4 @@
-// The standard shape every bank provider plug-in (Teller today; SimpleFIN or Plaid later) converts to.
+// The standard shape every bank provider plug-in (Plaid, SimpleFIN) converts to.
 // Nothing outside a provider file knows which provider is in use.
 
 export interface BankAccount {

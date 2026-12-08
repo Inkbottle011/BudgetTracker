@@ -9,8 +9,11 @@ const KEY = Buffer.alloc(32, 3).toString('base64')
 function fakeProvider(over: Partial<BankProvider> = {}): BankProvider & { calls: any[] } {
     const calls: any[] = []
     return {
-        name: 'teller',
+        name: 'plaid',
         calls,
+        // The sign-in window's one-time token, exchanged for the lasting one ("public-bad" gives a bad one)
+        exchangeLinkResult: jest.fn(async ({ publicToken }: { publicToken: string }) =>
+            ({ accessToken: publicToken === 'public-bad' ? 'bad' : 'token_good', enrollmentId: 'enr_1' })),
         listAccounts: jest.fn(async (token: string) => {
             calls.push(['listAccounts', token])
             return [
@@ -43,7 +46,7 @@ async function databaseWithConnection(status = 'active', lastSynced: string | nu
     fake.table('bank_connections', call => {
         if (call.ops.some(o => ['update', 'delete', 'upsert'].includes(o.method))) return { data: { id: 'conn-1' }, error: null }
         return {
-            data: [{ id: 'conn-1', user_id: 'user-1', provider: 'teller', encrypted_token: token, status, sync_from: '2026-09-01', last_synced_at: lastSynced, transfers_checked: true }],
+            data: [{ id: 'conn-1', user_id: 'user-1', provider: 'plaid', encrypted_token: token, status, sync_from: '2026-09-01', last_synced_at: lastSynced, transfers_checked: true }],
             error: null,
         }
     })
@@ -73,10 +76,10 @@ describe('linkBank', () => {
         await databaseWithConnection()
         const provider = fakeProvider()
         const result = await linkBank(deps(provider), {
-            userId: 'user-1', accessToken: 'token_good', enrollmentId: 'enr_1', institutionName: 'Chase', syncFrom: '2026-09-01',
+            userId: 'user-1', publicToken: 'public-abc', institutionName: 'Chase', syncFrom: '2026-09-01',
         })
         const saved = ops('bank_connections', 'upsert')[0].args[0]
-        expect(saved).toMatchObject({ user_id: 'user-1', provider: 'teller', provider_enrollment_id: 'enr_1', institution_name: 'Chase', sync_from: '2026-09-01', status: 'active' })
+        expect(saved).toMatchObject({ user_id: 'user-1', provider: 'plaid', provider_enrollment_id: 'enr_1', institution_name: 'Chase', sync_from: '2026-09-01', status: 'active' })
         expect(saved.encrypted_token).not.toContain('token_good')
         expect(await decryptToken(saved.encrypted_token, KEY)).toBe('token_good')
         expect(ops('bank_accounts', 'upsert')[0].args[0]).toEqual([
@@ -99,7 +102,7 @@ describe('linkBank', () => {
     it('reports that transactions are still loading right after linking, without marking the bank broken', async () => {
         await databaseWithConnection()
         const provider = fakeProvider({ listTransactions: jest.fn(async () => { throw new ProviderError('not_ready', 'still loading') }) })
-        const result = await linkBank(deps(provider), { userId: 'user-1', accessToken: 'token_good', enrollmentId: 'enr_1', institutionName: 'Chase', syncFrom: '2026-09-01' })
+        const result = await linkBank(deps(provider), { userId: 'user-1', publicToken: 'public-abc', institutionName: 'Chase', syncFrom: '2026-09-01' })
         expect(result).toMatchObject({ connectionId: 'conn-1', added: 0, status: 'pending' })
         const lastUpdate = ops('bank_connections', 'update').at(-1)!.args[0]
         expect(lastUpdate).toEqual({ status: 'active', last_error: null })
@@ -108,7 +111,7 @@ describe('linkBank', () => {
     it('stores nothing if the bank rejects the token', async () => {
         await databaseWithConnection()
         const provider = fakeProvider({ listAccounts: jest.fn(async () => { throw new ProviderError('needs_relink', 'disconnected') }) })
-        await expect(linkBank(deps(provider), { userId: 'user-1', accessToken: 'bad', enrollmentId: 'enr_1', institutionName: 'Chase', syncFrom: '2026-09-01' }))
+        await expect(linkBank(deps(provider), { userId: 'user-1', publicToken: 'public-bad', institutionName: 'Chase', syncFrom: '2026-09-01' }))
             .rejects.toThrow(/disconnected/)
         expect(ops('bank_connections', 'upsert')).toHaveLength(0)
     })
@@ -144,7 +147,7 @@ describe('syncConnection', () => {
         expect(ops('transactions', 'upsert')[0].args[0].map((r: any) => r.external_id)).toEqual(['t2', 't3'])
         const held = ops('bank_possible_duplicates', 'upsert')[0]
         expect(held.args[0]).toEqual([{
-            user_id: 'user-1', provider: 'teller', external_id: 't1', bank_account_id: 'db-acc-1', date: '2026-10-02',
+            user_id: 'user-1', provider: 'plaid', external_id: 't1', bank_account_id: 'db-acc-1', date: '2026-10-02',
             amount: 12.5, type: 'expense', name: 'Corner Store', category_label: '', existing_transaction_id: 'mine-1',
         }])
         expect(held.args[1]).toEqual({ onConflict: 'user_id,provider,external_id', ignoreDuplicates: true })
@@ -164,7 +167,7 @@ describe('syncConnection', () => {
         fake.table('transactions', call => {
             const upsert = call.ops.find(o => o.method === 'upsert')
             if (upsert) return { data: upsert.args[0].map((_: any, i: number) => ({ id: `new-${i}` })), error: null }
-            if (call.ops.some(o => o.method === 'not' && o.args[0] === 'external_id')) return { data: [{ external_id: 't1', provider: 'teller' }, { external_id: 't2', provider: 'teller' }], error: null }
+            if (call.ops.some(o => o.method === 'not' && o.args[0] === 'external_id')) return { data: [{ external_id: 't1', provider: 'plaid' }, { external_id: 't2', provider: 'plaid' }], error: null }
             return { data: [], error: null }
         })
         fake.table('bank_possible_duplicates', { data: [{ external_id: 't3' }] })
@@ -187,7 +190,7 @@ describe('syncConnection', () => {
             await databaseWithConnection()
             fake.table('bank_connections', call => {
                 if (call.ops.some(o => ['update', 'delete', 'upsert'].includes(o.method))) return { data: { id: 'conn-1' }, error: null }
-                return { data: [{ id: 'conn-1', user_id: 'user-1', provider: 'teller', encrypted_token: (globalThis as any).__tok, status: 'active',
+                return { data: [{ id: 'conn-1', user_id: 'user-1', provider: 'plaid', encrypted_token: (globalThis as any).__tok, status: 'active',
                     sync_from: '2026-09-01', last_synced_at: lastSynced, transfers_checked: transfersChecked }], error: null }
             })
             fake.table('transactions', call => {
@@ -359,7 +362,7 @@ describe('syncConnection', () => {
                     { id: 'chk-in', external_id: 'in1', bank_account_id: 'db-acc-1', date: '2026-10-05', amount: 500, type: 'transfer', name: 'From Savings - 5213' },
                     { id: 'sv-out', external_id: 'svo', bank_account_id: 'sofi-savings-here', date: '2026-10-05', amount: 500, type: 'transfer', name: 'To Checking - 0026' },
                 ], error: null }
-                if (call.ops.some(o => o.method === 'not' && o.args[0] === 'external_id')) return { data: [{ external_id: 'in1', provider: 'teller' }, { external_id: 'svo', provider: 'teller' }], error: null }
+                if (call.ops.some(o => o.method === 'not' && o.args[0] === 'external_id')) return { data: [{ external_id: 'in1', provider: 'plaid' }, { external_id: 'svo', provider: 'plaid' }], error: null }
                 return { data: [], error: null }
             })
             await syncConnection(deps(provider), 'conn-1')
@@ -518,7 +521,7 @@ describe('the bank charge for a subscription the app already added', () => {
         const saved = ops('transactions', 'upsert').flatMap(u => u.args[0])
         expect(saved.map((r: any) => r.external_id)).not.toContain('nf')
         const update = ops('transactions', 'update').find(u => u.args[0].external_id === 'nf')!
-        expect(update.args[0]).toMatchObject({ amount: 17.99, date: '2026-10-02', provider: 'teller', external_id: 'nf', bank_account_id: 'db-acc-1', original_name: 'NETFLIX.COM' })
+        expect(update.args[0]).toMatchObject({ amount: 17.99, date: '2026-10-02', provider: 'plaid', external_id: 'nf', bank_account_id: 'db-acc-1', original_name: 'NETFLIX.COM' })
         expect(update.call.ops.find(o => o.method === 'eq' && o.args[0] === 'id')!.args[1]).toBe('sub-entry')
         expect(update.call.ops.find(o => o.method === 'eq' && o.args[0] === 'user_id')!.args[1]).toBe('user-1')
         expect(result.skipped).toMatchObject({ subscriptionCharge: 1 })
@@ -593,7 +596,7 @@ describe('startLink', () => {
         expect(await startLink(deps(provider), 'user-1')).toEqual({ linkToken: 'link-user-1' })
     })
 
-    it('returns nothing for providers whose sign-in window needs no session (Teller)', async () => {
+    it('returns nothing for a provider whose sign-in needs no session', async () => {
         expect(await startLink(deps(), 'user-1')).toEqual({})
     })
 })
@@ -640,7 +643,7 @@ describe('more than one bank provider', () => {
         expect(simplefin.exchangeLinkResult).toHaveBeenCalledWith({ publicToken: 'setup-token' })
         expect(ops('bank_connections', 'upsert')[0].args[0]).toMatchObject({ provider: 'simplefin', provider_enrollment_id: 'sf_1' })
         expect(plaid.listAccounts).not.toHaveBeenCalled()
-        // The fake connection in the database is a 'teller' one: with no such provider set up, the default is used
+        // The fake connection in the database was linked with Plaid, so it syncs through Plaid
         expect(simplefin.listTransactions).not.toHaveBeenCalled()
         expect(plaid.listTransactions).toHaveBeenCalled()
     })

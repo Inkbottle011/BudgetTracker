@@ -16,7 +16,7 @@ async function serverLinks(userId, institution = 'Chase') {
     await h.as('job')
     await h.db.exec('set role service_role')
     const connection = await h.insert('bank_connections', {
-        user_id: userId, provider: 'teller', provider_enrollment_id: `enr_${institution}_${userId.slice(-1)}`,
+        user_id: userId, provider: 'plaid', provider_enrollment_id: `enr_${institution}_${userId.slice(-1)}`,
         institution_name: institution, encrypted_token: 'v1:secret-iv:secret-ciphertext', sync_from: '2026-09-01',
     })
     const account = await h.insert('bank_accounts', {
@@ -45,7 +45,7 @@ describe('bank connections', () => {
         await serverLinks(ALICE)
         await asUser(ALICE)
         const rows = await h.rows(`select institution_name, status, provider from bank_connections`)
-        assert.deepEqual(rows, [{ institution_name: 'Chase', status: 'active', provider: 'teller' }])
+        assert.deepEqual(rows, [{ institution_name: 'Chase', status: 'active', provider: 'plaid' }])
     })
 
     it('the app can never read the stored bank token', async () => {
@@ -58,7 +58,7 @@ describe('bank connections', () => {
     it('the app cannot create, change or delete connections directly; only the server can', async () => {
         const { connection } = await serverLinks(ALICE)
         await asUser(ALICE)
-        await assert.rejects(h.insert('bank_connections', { provider: 'teller', provider_enrollment_id: 'x', encrypted_token: 'x', sync_from: '2026-01-01' }), /permission denied/)
+        await assert.rejects(h.insert('bank_connections', { provider: 'plaid', provider_enrollment_id: 'x', encrypted_token: 'x', sync_from: '2026-01-01' }), /permission denied/)
         await assert.rejects(h.db.query(`update bank_connections set status = 'active' where id = $1`, [connection]), /permission denied/)
         await assert.rejects(h.db.query(`delete from bank_connections where id = $1`, [connection]), /permission denied/)
     })
@@ -98,7 +98,7 @@ describe('bank connections', () => {
 
     it('removing a connection removes its accounts but keeps the transactions', async () => {
         const { connection, account } = await serverLinks(ALICE)
-        await h.insert('transactions', { user_id: ALICE, type: 'expense', amount: 5, date: '2026-10-01', provider: 'teller', external_id: 'txn_1', bank_account_id: account })
+        await h.insert('transactions', { user_id: ALICE, type: 'expense', amount: 5, date: '2026-10-01', provider: 'plaid', external_id: 'txn_1', bank_account_id: account })
         await h.db.query(`delete from bank_connections where id = $1`, [connection])
         assert.deepEqual(await h.one(`select count(*)::int c from bank_accounts`), { c: 0 })
         assert.deepEqual(await h.one(`select bank_account_id, external_id from transactions`), { bank_account_id: null, external_id: 'txn_1' })
@@ -108,7 +108,7 @@ describe('bank connections', () => {
 describe('transactions from banks', () => {
     it('the same bank transaction can only be saved once per user', async () => {
         await serverLinks(ALICE)
-        const row = { user_id: ALICE, type: 'expense', amount: 5, date: '2026-10-01', provider: 'teller', external_id: 'txn_1' }
+        const row = { user_id: ALICE, type: 'expense', amount: 5, date: '2026-10-01', provider: 'plaid', external_id: 'txn_1' }
         await h.insert('transactions', row)
         await assert.rejects(h.insert('transactions', row), /duplicate key/)
         // A different user, or a different provider, is a different transaction

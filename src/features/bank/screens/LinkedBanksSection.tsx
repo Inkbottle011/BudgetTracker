@@ -29,7 +29,7 @@ export function LinkedBanksSection({ twoFactorOn }: { twoFactorOn: boolean }) {
     const [methods, setMethods] = useState<string[]>([])
     const [method, setMethod] = useState<'main' | 'simplefin'>('main')
     const [setupToken, setSetupToken] = useState('')
-    // Plaid (or Teller) needs its sign-in window, on the website, and only for people it's turned on for
+    // Plaid needs its sign-in window, on the website, and only for people it's turned on for
     const canMain = methods.some(m => m !== 'simplefin') && bankLinkingAvailable()
     const useSimplefin = !canMain || method === 'simplefin'
 
@@ -95,9 +95,7 @@ export function LinkedBanksSection({ twoFactorOn }: { twoFactorOn: boolean }) {
             const signIn = await openBankConnect()
             if (signIn) {
                 const name = signIn.institutionName ?? 'Bank'
-                const result = await callBank('link', signIn.publicToken
-                    ? { publicToken: signIn.publicToken, institutionName: name, syncFrom }
-                    : { accessToken: signIn.accessToken, enrollmentId: signIn.enrollmentId, institutionName: name, syncFrom })
+                const result = await callBank('link', { publicToken: signIn.publicToken, institutionName: name, syncFrom })
                 showToast(result?.status === 'pending'
                     ? `${name} linked. Its transactions are still loading; they'll appear at the next sync, or tap Sync now in a few minutes.`
                     : `${name} linked. Added ${result?.added ?? 0} transactions.${reviewNote(result?.toReview)}`)

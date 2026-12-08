@@ -63,11 +63,11 @@ describe('bank server function', () => {
     it('links a bank for the signed-in user only', async () => {
         const { e, service } = env()
         const res = await json(await handleBankRequest(request({
-            action: 'link', accessToken: 'token_abc', enrollmentId: 'enr_1', institutionName: 'Chase', syncFrom: '2026-09-01', userId: 'mallory',
+            action: 'link', publicToken: 'public-abc', institutionName: 'Chase', syncFrom: '2026-09-01', userId: 'mallory',
         }, ALICE_2FA), e))
         expect(res).toEqual({ status: 200, body: { connectionId: 'conn-1', added: 3, status: 'active' } })
         expect(service.linkBank).toHaveBeenCalledWith(expect.anything(), {
-            userId: 'alice', publicToken: undefined, accessToken: 'token_abc', enrollmentId: 'enr_1', institutionName: 'Chase', syncFrom: '2026-09-01',
+            userId: 'alice', publicToken: 'public-abc', institutionName: 'Chase', syncFrom: '2026-09-01',
         })
     })
 
@@ -83,12 +83,12 @@ describe('bank server function', () => {
         const res = await handleBankRequest(request({ action: 'link', publicToken: 'public-abc', institutionName: 'Chase', syncFrom: '2026-09-01' }, ALICE_2FA), e)
         expect(res.status).toBe(200)
         expect(service.linkBank).toHaveBeenCalledWith(expect.anything(), {
-            userId: 'alice', publicToken: 'public-abc', accessToken: undefined, enrollmentId: undefined, institutionName: 'Chase', syncFrom: '2026-09-01',
+            userId: 'alice', publicToken: 'public-abc', institutionName: 'Chase', syncFrom: '2026-09-01',
         })
     })
 
     it('validates what the app sends when linking', async () => {
-        const res = await json(await handleBankRequest(request({ action: 'link', accessToken: '', enrollmentId: 'enr', syncFrom: 'soon' }, ALICE_2FA), env().e))
+        const res = await json(await handleBankRequest(request({ action: 'link', publicToken: '', syncFrom: 'soon' }, ALICE_2FA), env().e))
         expect(res.status).toBe(400)
     })
 
@@ -120,20 +120,20 @@ describe('bank server function', () => {
 
     it('reports failures without leaking the bank token', async () => {
         const { e, service } = env()
-        service.linkBank.mockRejectedValueOnce(new Error('Teller said no to token_abc'))
+        service.linkBank.mockRejectedValueOnce(new Error('Plaid said no to public-abc'))
         const res = await json(await handleBankRequest(request({
-            action: 'link', accessToken: 'token_abc', enrollmentId: 'enr_1', institutionName: 'Chase', syncFrom: '2026-09-01',
+            action: 'link', publicToken: 'public-abc', institutionName: 'Chase', syncFrom: '2026-09-01',
         }, ALICE_2FA), e))
         expect(res.status).toBe(502)
-        expect(JSON.stringify(res.body)).not.toContain('token_abc')
+        expect(JSON.stringify(res.body)).not.toContain('public-abc')
     })
 })
 
 describe('who can use which bank provider', () => {
-    const notOnPlaid = () => env({ canUseMain: () => false, mainProvider: 'plaid' })
+    const notOnPlaid = () => env({ canUsePlaid: () => false })
 
     it('tells the app which ways to link a bank this person can use', async () => {
-        expect((await json(await handleBankRequest(request({ action: 'providers' }, ALICE_2FA), env({ mainProvider: 'plaid' }).e))).body)
+        expect((await json(await handleBankRequest(request({ action: 'providers' }, ALICE_2FA), env().e))).body)
             .toEqual({ providers: ['plaid', 'simplefin'] })
         expect((await json(await handleBankRequest(request({ action: 'providers' }, ALICE_2FA), notOnPlaid().e))).body)
             .toEqual({ providers: ['simplefin'] })

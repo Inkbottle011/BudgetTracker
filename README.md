@@ -23,7 +23,7 @@ A personal finance app for planning a budget, tracking every transaction (typed 
 
 **Linked banks** ([setup](docs/linking-banks.md))
 - **Plaid** for you (the people in the `PLAID_USERS` secret), **SimpleFIN** for everyone else: each person pays SimpleFIN themselves ($15 a year) and pastes a one-time setup token
-- Plaid, SimpleFIN (and Teller); syncs every morning and on demand, read-only, tokens encrypted and never readable by the app
+- Plaid and SimpleFIN; syncs every morning and on demand, read-only, tokens encrypted and never readable by the app
 - Imports history from January 1; purchases are dated on the day you made them, not the day they posted
 - Finds money moving between your own accounts: transfers aren't counted twice, money put into savings counts as saved and money taken out counts as a withdrawal
 - Likely duplicates of transactions you entered yourself are held for you to review
@@ -125,7 +125,7 @@ Tests also run on every pull request (type-check, then `npm test`).
 | `src/features/*/__tests__/` | Each feature's screens and logic: dashboard periods and totals, budget (including the question guide's maths), transactions (CSV import, splits, renaming, categories), subscriptions (including spotting them and price changes), two-factor, linked banks, appearance |
 | `src/shared/**/__tests__/` | Money rules (amounts, dates, merchant matching), themes, loading every row past Supabase's 1,000-row limit, shared UI |
 | `src/__tests__/architecture.test.ts` | The app's structure: features use each other only through their front doors, and only the owner of a table uses it |
-| `supabase/functions/_shared/bank/__tests__/` | The bank function: Plaid and Teller against fake banks, conversion, duplicate and transfer matching, pending charges, subscription charges |
+| `supabase/functions/_shared/bank/__tests__/` | The bank function: Plaid and SimpleFIN against fake banks, conversion, duplicate and transfer matching, pending charges, subscription charges |
 | `supabase/sql/__tests__/` | The real SQL run against an in-memory Postgres: row-level security, subscription catch-up, setup that can run twice, setting up a brand-new project from nothing |
 
 Tests run in US Eastern time on purpose, so date bugs that only appear west of UTC get caught. Screen tests use a fake Supabase client (`test/fakeSupabase.ts`).

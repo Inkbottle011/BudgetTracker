@@ -1,5 +1,5 @@
 // What every bank provider plug-in must do. Run it against each provider (with a fake bank behind it),
-// so a future provider (SimpleFIN, Plaid, ...) is proven to behave exactly like Teller before switching.
+// so every provider (Plaid, SimpleFIN, and any added later) is proven to behave the same.
 import type { BankProvider } from '../types.ts'
 import { ProviderError } from '../types.ts'
 

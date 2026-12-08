@@ -3,7 +3,7 @@
 -- Run in Supabase: SQL Editor -> New query -> paste -> Run
 -- =====================================================================
 -- Adds:
---   * bank_connections: one row per bank login linked through a provider (Teller for now).
+--   * bank_connections: one row per bank login linked through a provider (Plaid or SimpleFIN).
 --     The provider's access token is stored ENCRYPTED, and the app itself can never read it:
 --     only the server-side "bank" function (service role) can.
 --   * bank_accounts: the accounts inside each linked bank
@@ -23,7 +23,7 @@
 create table if not exists public.bank_connections (
   id                      uuid primary key default gen_random_uuid(),
   user_id                 uuid not null references auth.users (id) on delete cascade,
-  provider                text not null,                   -- 'teller' (others can be added later)
+  provider                text not null,                   -- 'plaid' or 'simplefin'
   provider_enrollment_id  text not null,
   institution_name        text,
   encrypted_token         text not null,                   -- never readable by the app

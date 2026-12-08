@@ -9,15 +9,15 @@ const tx = (externalId: string, date: string, amount: number, description: strin
     ({ externalId, providerAccountId: 'acc_checking', date, amount, description, pending: false, ...extra })
 
 const ctx = (over: any = {}) => ({
-    userId: 'user-1', provider: 'teller', syncFrom: '2026-09-01', history: [], existing: [], hasLinkedCreditCard: false, ...over,
+    userId: 'user-1', provider: 'plaid', syncFrom: '2026-09-01', history: [], existing: [], hasLinkedCreditCard: false, ...over,
 })
 
 describe('convertBankTransactions', () => {
     it('turns bank transactions into transactions, money out as expenses', () => {
         const r = convertBankTransactions([tx('t1', '2026-10-01', -12.5, 'Corner Store'), tx('t2', '2026-10-01', 2000, 'ACME PAYROLL')], checking, ctx())
         expect(r.rows).toEqual([
-            { user_id: 'user-1', provider: 'teller', external_id: 't1', bank_account_id: 'db-acc-1', date: '2026-10-01', amount: 12.5, type: 'expense', name: 'Corner Store', note: '', category_label: '', category_id: null },
-            { user_id: 'user-1', provider: 'teller', external_id: 't2', bank_account_id: 'db-acc-1', date: '2026-10-01', amount: 2000, type: 'income', name: 'ACME PAYROLL', note: '', category_label: '', category_id: null },
+            { user_id: 'user-1', provider: 'plaid', external_id: 't1', bank_account_id: 'db-acc-1', date: '2026-10-01', amount: 12.5, type: 'expense', name: 'Corner Store', note: '', category_label: '', category_id: null },
+            { user_id: 'user-1', provider: 'plaid', external_id: 't2', bank_account_id: 'db-acc-1', date: '2026-10-01', amount: 2000, type: 'income', name: 'ACME PAYROLL', note: '', category_label: '', category_id: null },
         ])
     })
 

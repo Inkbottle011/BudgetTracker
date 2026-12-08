@@ -7,7 +7,7 @@ import { BankProvider, ProviderError } from './types.ts'
 
 export interface BankDeps {
     db: any                    // Supabase client with the service role
-    /** The main provider (Plaid or Teller): used to start a link, and for any bank whose provider isn't listed below */
+    /** The main provider (Plaid): used to start a link, and for any bank whose provider isn't listed below */
     provider: BankProvider
     /** Every provider available, by name, so each linked bank syncs through the one it was linked with */
     providers?: Record<string, BankProvider>
@@ -60,19 +60,12 @@ export async function linkBank(deps: BankDeps, input: {
     /** Which provider (by name); the main one when left out */
     provider?: string
     /** Plaid: the one-time token from its sign-in window. SimpleFIN: the setup token. Exchanged here for a lasting one */
-    publicToken?: string
-    /** Teller: the sign-in window gives the lasting token and enrollment id directly */
-    accessToken?: string
-    enrollmentId?: string
+    publicToken: string
 }) {
     const provider = providerOf(deps, input.provider)
     if (input.provider && provider.name !== input.provider) throw new Error(`Linking with ${input.provider} isn't set up on this server`)
-    let accessToken = input.accessToken ?? ''
-    let enrollmentId = input.enrollmentId ?? ''
-    if (input.publicToken) {
-        if (!provider.exchangeLinkResult) throw new Error('This bank provider does not use a one-time token')
-        ;({ accessToken, enrollmentId } = await provider.exchangeLinkResult({ publicToken: input.publicToken }))
-    }
+    if (!provider.exchangeLinkResult) throw new Error('This bank provider does not use a one-time token')
+    const { accessToken, enrollmentId } = await provider.exchangeLinkResult({ publicToken: input.publicToken })
     if (!accessToken || !enrollmentId) throw new Error('Missing bank details. Please try linking again.')
 
     // Proves the token works before anything is stored

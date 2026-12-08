@@ -4,8 +4,6 @@ jest.mock('../../../shared/supabase', () => require('../../../../test/fakeSupaba
 function load(env: Record<string, string>, os = 'web') {
     jest.resetModules()
     jest.doMock('react-native', () => ({ Platform: { OS: os } }))
-    delete process.env.EXPO_PUBLIC_BANK_PROVIDER
-    delete process.env.EXPO_PUBLIC_TELLER_APP_ID
     Object.assign(process.env, env)
     const mod = require('../logic/bankConnect') as typeof import('../logic/bankConnect')
     const invoke = require('../../../../test/fakeSupabase').functions.invoke as jest.Mock
@@ -14,20 +12,14 @@ function load(env: Record<string, string>, os = 'web') {
 
 afterEach(() => {
     delete (globalThis as any).Plaid
-    delete process.env.EXPO_PUBLIC_BANK_PROVIDER
-    delete process.env.EXPO_PUBLIC_TELLER_APP_ID
 })
 
 describe('bankLinkingAvailable', () => {
-    it('is on for the website with Plaid (the default)', () => {
+    it('is on for the website', () => {
         expect(load({}).bankLinkingAvailable()).toBe(true)
     })
     it('is off in the phone app', () => {
         expect(load({}, 'ios').bankLinkingAvailable()).toBe(false)
-    })
-    it('needs an app ID for Teller', () => {
-        expect(load({ EXPO_PUBLIC_BANK_PROVIDER: 'teller' }).bankLinkingAvailable()).toBe(false)
-        expect(load({ EXPO_PUBLIC_BANK_PROVIDER: 'teller', EXPO_PUBLIC_TELLER_APP_ID: 'app_1' }).bankLinkingAvailable()).toBe(true)
     })
 })
 

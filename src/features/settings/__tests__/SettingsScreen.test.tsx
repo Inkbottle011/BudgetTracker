@@ -236,7 +236,7 @@ describe('two-factor sign-in', () => {
 
 describe('linked banks', () => {
     const connection = {
-        id: 'conn-1', institution_name: 'Chase', status: 'active', last_error: null, provider: 'teller',
+        id: 'conn-1', institution_name: 'Chase', status: 'active', last_error: null, provider: 'plaid',
         last_synced_at: '2026-10-06T09:00:00Z', sync_from: '2026-09-01',
     }
 

@@ -27,8 +27,8 @@ Every morning (scheduled) ──► "bank" function ──► Plaid (read-only) 
 - The lasting token is encrypted (AES-256) with a key only the function knows, and the database
   doesn't let the app read it at all.
 - Every bank action requires two-factor sign-in.
-- All Plaid-specific code is in `supabase/functions/_shared/bank/plaid.ts`. Teller is also
-  supported (`teller.ts`); `testing/providerContract.ts` checks every provider behaves the same.
+- All Plaid-specific code is in `supabase/functions/_shared/bank/plaid.ts` (SimpleFIN's is in
+  `simplefin.ts`); `testing/providerContract.ts` checks every provider behaves the same.
 
 ## Cost
 - **Sandbox** (fake banks): free, unlimited.
@@ -74,8 +74,7 @@ supabase functions deploy bank
 ```
 
 ### 5. Website
-Nothing to configure: Plaid is the default. (For Teller, set `EXPO_PUBLIC_BANK_PROVIDER=teller`
-and `EXPO_PUBLIC_TELLER_APP_ID` in Netlify and `.env`, and `BANK_PROVIDER=teller` in the function secrets.)
+Nothing to configure.
 
 ### 6. Try it (sandbox)
 1. **Settings -> Two-factor sign-in -> Set up**, scan the QR code, enter the code.

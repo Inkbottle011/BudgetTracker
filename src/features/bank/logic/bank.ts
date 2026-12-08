@@ -7,7 +7,7 @@ import { transactionsByIds } from '../../transactions/api'
 
 export interface LinkedBank {
     id: string
-    /** plaid, teller or simplefin */
+    /** plaid or simplefin */
     provider?: string
     institution_name: string | null
     status: 'active' | 'error' | 'needs_relink'
