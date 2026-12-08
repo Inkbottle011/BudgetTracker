@@ -6,7 +6,7 @@ import { useTransactionStore, loadAllTransactions } from '../../transactions/api
 import { loadBudgetItems, loadBudgetAmounts } from '../../budget/api'
 import { BankAccountRow, loadAccountBalances, loadPendingCharges, PendingCharge } from '../../bank/api'
 import { todayString } from '../../../shared/money/entry'
-import { Subscription, fetchSubscriptions, upcomingCharges, fetchDismissed, findRecurringCharges } from '../../subscriptions/api'
+import { Subscription, fetchSubscriptions, upcomingCharges, fetchDismissed, findRecurringCharges, findChargesWhilePaused } from '../../subscriptions/api'
 import { attributeReimbursements } from './calculations'
 import {
     Period, periodRange, shiftAnchor, periodTitle, periodElapsed, daysLeftAfterToday,
@@ -94,6 +94,8 @@ export function useDashboardLogic() {
     const pendingSpent = Math.round(pending.filter(p => !p.money_in && inRange(p.date, range)).reduce((s, p) => s + p.amount, 0) * 100) / 100
     // Repeating charges you haven't added as subscriptions yet (reviewed on the Subscriptions tab)
     const possibleSubscriptions = findRecurringCharges(transactions as any[], subscriptions, dismissed, today).length
+    // Names of paused subscriptions the bank charged for anyway
+    const chargedWhilePaused = findChargesWhilePaused(subscriptions, transactions as any[]).map(f => f.subscription.name)
 
     const bank = accountsSummary(accounts, pending)
     const updatedAt = accounts.map(a => a.balance_updated_at).filter(Boolean).sort().at(-1) ?? null
@@ -107,7 +109,7 @@ export function useDashboardLogic() {
         goToday: () => setAnchor(today),
         summary, plannedTotal: budget.totalPlanned,
         elapsed: periodElapsed(range, today), daysLeft: daysLeftAfterToday(range, today),
-        budget, goals, upcoming, recent, bank, updatedAt, possibleSubscriptions, pendingSpent,
+        budget, goals, upcoming, recent, bank, updatedAt, possibleSubscriptions, chargedWhilePaused, pendingSpent,
         periodTransactions, periodListTitle, periodEmpty,
     }
 }

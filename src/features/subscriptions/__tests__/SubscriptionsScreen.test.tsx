@@ -273,3 +273,44 @@ it('privacy mode can hide every amount', async () => {
         expect(screen.queryAllByText(/\$\d/).map(t => [].concat(t.props.children).join(''))).toEqual([])
     } finally { usePrivacy.setState({ hidden: false }) }
 })
+
+describe('charged while paused', () => {
+    const charge = (date: string, name: string, amount: number) => ({ id: `${name}-${date}`, date, name, amount, type: 'expense', category_label: 'Fun', original_name: null, subscription_id: null })
+    const ops = (table: string, method: string) => fake.calls(table).flatMap(c => c.ops.filter(o => o.method === method).map(o => ({ args: o.args, call: c })))
+
+    beforeEach(() => {
+        fake.table('subscriptions', { data: [
+            sub({ id: 'h', name: 'Hulu', amount: 9.99, status: 'paused', paused_at: '2026-09-01' }),
+            sub({ id: 'n', name: 'Netflix', amount: 15.99, start_date: '2026-01-15', generated_through: '2026-09-15' }),
+        ] })
+        fake.table('transactions', { data: [charge('2026-08-20', 'HULU 877', 9.99), charge('2026-09-20', 'HULU 877', 9.99), charge('2026-10-02', 'Hulu', 9.99)] })
+        fake.table('dismissed_subscription_suggestions', { data: [] })
+    })
+
+    it('points out bank charges after you paused it', async () => {
+        await renderScreen()
+        expect(await screen.findByText('Charged while paused')).toBeTruthy()
+        expect(screen.getByText("Hulu is paused, but your bank shows 2 charges since Sep 1 ($19.98, most recently Oct 2). The company may still be billing you: cancel with them if you've stopped using it.")).toBeTruthy()
+    })
+
+    it('resume it, if you still use it', async () => {
+        await renderScreen()
+        await fireEvent.press(await screen.findByRole('button', { name: 'Still using Hulu: resume it' }))
+        expect(ops('subscriptions', 'update').some(u => u.args[0].status === 'active')).toBe(true)
+    })
+
+    it("keep paused: these charges aren't pointed out again", async () => {
+        await renderScreen()
+        await fireEvent.press(await screen.findByRole('button', { name: 'Keep Hulu paused' }))
+        const update = ops('subscriptions', 'update').find(u => 'paused_charges_seen_until' in u.args[0])!
+        expect(update.args[0]).toEqual({ paused_charges_seen_until: '2026-10-02' })
+        expect(update.call.ops).toContainEqual({ method: 'eq', args: ['id', 'h'] })
+        expect(showToast).toHaveBeenLastCalledWith("Got it. You'll hear about Hulu again only if there's a newer charge.")
+    })
+
+    it("says one charge in the singular, and nothing when there aren't any", async () => {
+        fake.table('transactions', { data: [charge('2026-10-02', 'Hulu', 9.99)] })
+        await renderScreen()
+        expect(await screen.findByText(/your bank shows a charge on Oct 2 \(\$9\.99\)\./)).toBeTruthy()
+    })
+})

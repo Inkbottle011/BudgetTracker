@@ -8,7 +8,7 @@ import {
     Subscription, fetchSubscriptions, syncSubscriptionCharges, localToday, addDays, monthlyAmount, hasEnded, nextCharge,
     fetchDismissed, dismissSuggestion,
 } from './subscriptions'
-import { findRecurringCharges, findPriceChanges, type RecurringSuggestion, type PriceChange } from './detect'
+import { findRecurringCharges, findPriceChanges, findChargesWhilePaused, type RecurringSuggestion, type PriceChange, type ChargedWhilePaused } from './detect'
 import { formatMoney } from '../../../shared/money/format'
 
 export interface SubscriptionDraft {
@@ -126,6 +126,14 @@ export function useSubscriptions() {
         await load()
     }
 
+    /** "Keep paused": these charges were seen, so only newer ones are pointed out. */
+    async function keepPaused(found: ChargedWhilePaused) {
+        const { error } = await supabase.from('subscriptions').update({ paused_charges_seen_until: found.latestDate }).eq('id', found.subscription.id)
+        if (error) { showToast("Couldn't save that. Check your connection and try again.", 'error'); return }
+        showToast(`Got it. You'll hear about ${found.subscription.name} again only if there's a newer charge.`)
+        await load()
+    }
+
     async function save(draft: SubscriptionDraft): Promise<boolean> {
         const row = {
             name: draft.name.trim(),
@@ -199,10 +207,11 @@ export function useSubscriptions() {
 
     const suggestions = findRecurringCharges(transactions as any[], subscriptions, dismissed, today)
     const priceChanges = findPriceChanges(subscriptions, transactions as any[], today)
+    const pausedCharges = findChargesWhilePaused(subscriptions, transactions as any[])
 
     return {
         loading, loadError, active, paused, ended, monthlyOut, monthlyIn, budgetCategories,
         save, setStatus, remove, reload: syncAndReload,
-        suggestions, priceChanges, dismiss, updatePrice,
+        suggestions, priceChanges, dismiss, updatePrice, pausedCharges, keepPaused,
     }
 }

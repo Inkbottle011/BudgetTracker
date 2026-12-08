@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Modal } from 'react-native'
 import { useSubscriptions, emptyDraft, draftFrom, draftFromSuggestion, shortDate, SubscriptionDraft } from '../logic/useSubscriptions'
-import type { RecurringSuggestion, PriceChange } from '../logic/detect'
+import type { RecurringSuggestion, PriceChange, ChargedWhilePaused } from '../logic/detect'
 import { SubscriptionForm } from './SubscriptionForm'
 import { Subscription, FREQUENCY_SHORT, FREQUENCY_LABELS, nextCharge, localToday } from '../logic/subscriptions'
 import { useTheme, useStyles, Palette, tabular } from '../../../shared/theme/theme'
@@ -43,6 +43,7 @@ export default function SubscriptionsScreen() {
     } else {
         body = (
             <>
+                <PausedCharges found={s.pausedCharges} onResume={f => s.setStatus(f.subscription, 'active')} onKeepPaused={s.keepPaused} />
                 <PriceChanges changes={s.priceChanges} onUpdate={s.updatePrice} />
                 <Suggestions suggestions={s.suggestions} onAdd={sg => setEditing(draftFromSuggestion(sg))} onDismiss={s.dismiss} />
                 {total > 0 && <Section>
@@ -117,6 +118,39 @@ function Suggestions({ suggestions, onAdd, onDismiss }: { suggestions: Recurring
                     </View>
                 </View>
             ))}
+        </Section>
+    )
+}
+
+/** Paused subscriptions your bank charged for anyway: the company may still be billing you. */
+function PausedCharges({ found, onResume, onKeepPaused }: {
+    found: ChargedWhilePaused[]
+    onResume: (f: ChargedWhilePaused) => void
+    onKeepPaused: (f: ChargedWhilePaused) => void
+}) {
+    const styles = useStyles(makeStyles)
+    if (found.length === 0) return null
+    return (
+        <Section title="Charged while paused">
+            {found.map((f, i) => {
+                const name = f.subscription.name
+                const seen = f.subscription.paused_charges_seen_until
+                const since = seen && seen > (f.subscription.paused_at ?? '') ? seen : f.subscription.paused_at!
+                return (
+                    <View key={f.subscription.id} style={[styles.row, i > 0 && styles.rowBorder]}>
+                        <Text style={styles.changeText}>
+                            {f.charges.length === 1
+                                ? <>{name} is paused, but your bank shows a charge on {shortDate(f.latestDate)} (<Private kind="transactions">{formatMoney(f.total)}</Private>).</>
+                                : <>{name} is paused, but your bank shows {f.charges.length} charges since {shortDate(since)} (<Private kind="transactions">{formatMoney(f.total)}</Private>, most recently {shortDate(f.latestDate)}).</>}
+                            {' '}The company may still be billing you: cancel with them if you've stopped using it.
+                        </Text>
+                        <View style={styles.actions}>
+                            <Button small label="Still using it: resume" accessibilityLabel={`Still using ${name}: resume it`} onPress={() => onResume(f)} />
+                            <Button small variant="secondary" label="Keep paused" accessibilityLabel={`Keep ${name} paused`} onPress={() => onKeepPaused(f)} />
+                        </View>
+                    </View>
+                )
+            })}
         </Section>
     )
 }

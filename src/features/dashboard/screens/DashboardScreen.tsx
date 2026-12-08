@@ -54,7 +54,12 @@ export default function Dashboard() {
                 }}
             />
             <ActivityList title="Coming up" items={logic.upcoming} empty="No subscriptions due in the next 30 days."
-                notice={logic.possibleSubscriptions > 0 ? {
+                notice={logic.chargedWhilePaused.length > 0 ? {
+                    text: logic.chargedWhilePaused.length === 1 ? `${logic.chargedWhilePaused[0]} charged you while paused.`
+                        : `${logic.chargedWhilePaused.length} paused subscriptions charged you anyway.`,
+                    action: 'Review', a11y: 'Review charges on paused subscriptions',
+                    onPress: () => navigation?.navigate?.('Subscriptions'),
+                } : logic.possibleSubscriptions > 0 ? {
                     text: logic.possibleSubscriptions === 1 ? '1 charge looks like a subscription you haven\'t added.'
                         : `${logic.possibleSubscriptions} charges look like subscriptions you haven't added.`,
                     action: 'Review', a11y: 'Review possible subscriptions',
