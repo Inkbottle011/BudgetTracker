@@ -1,20 +1,8 @@
 import { create } from 'zustand'
-import { Transaction, Category, Budget } from './model'
+import { Transaction } from './model'
 
-interface TransactionStore {
-  transactions: Transaction[]
-  categories: Category[]
-  budgets: Budget[]
-  setTransactions: (t: Transaction[]) => void
-  setCategories: (c: Category[]) => void
-  setBudgets: (b: Budget[]) => void
-}
-
-export const useTransactionStore = create<TransactionStore>((set) => ({
-  transactions: [],
-  categories: [],
-  budgets: [],
-  setTransactions: (transactions) => set({ transactions }),
-  setCategories: (categories) => set({ categories }),
-  setBudgets: (budgets) => set({ budgets }),
+/** Your transactions, shared by every page that shows or adds up spending. */
+export const useTransactionStore = create<{ transactions: Transaction[]; setTransactions: (t: Transaction[]) => void }>((set) => ({
+    transactions: [],
+    setTransactions: (transactions) => set({ transactions }),
 }))

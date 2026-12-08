@@ -62,7 +62,6 @@ export interface NewTransaction {
     name: string
     note: string
     category_label: string
-    category_id: null
     /** The file's wording when you've renamed the place */
     original_name?: string
 }
@@ -168,7 +167,7 @@ export function convertRows(
 
         const transaction: NewTransaction = {
             date, amount: roundCents(amount), type,
-            ...renameFor(description, renames), note: '', category_label: category, category_id: null,
+            ...renameFor(description, renames), note: '', category_label: category,
         }
 
         const k = duplicateKey(transaction)
