@@ -1,7 +1,7 @@
 // Numbers for the dashboard, all for one period (a month or a year).
 import { isSavingsAccount, BankAccountRow, PendingCharge } from '../../bank/api'
 import { sumByType, netSpent, netSaved, actualAmount } from './calculations'
-import { MONTH_NAMES } from '../../../shared/dates'
+import { MONTHS, MONTH_NAMES, addDays } from '../../../shared/dates'
 import { roundCents } from '../../../shared/money/format'
 
 export type Period = 'day' | 'week' | 'month' | 'year'
@@ -14,18 +14,17 @@ const DAY = 86_400_000
 // Date math on the calendar date itself (UTC), so time zones never shift a day
 const toUTC = (d: string) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10))
 const fromUTC = (ms: number) => new Date(ms).toISOString().slice(0, 10)
-const addDaysTo = (d: string, n: number) => fromUTC(toUTC(d) + n * DAY)
 const daysBetween = (a: string, b: string) => Math.round((toUTC(b) - toUTC(a)) / DAY)
 const daysInMonth = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate()
 
 /** The day, week (Monday to Sunday), month or year that `anchor` falls in. */
 export function periodRange(view: Period, anchor: string): Range {
     const y = +anchor.slice(0, 4), m = +anchor.slice(5, 7)
-    if (view === 'day') return { start: anchor, end: addDaysTo(anchor, 1) }
+    if (view === 'day') return { start: anchor, end: addDays(anchor, 1) }
     if (view === 'week') {
         const sinceMonday = (new Date(toUTC(anchor)).getUTCDay() + 6) % 7
-        const start = addDaysTo(anchor, -sinceMonday)
-        return { start, end: addDaysTo(start, 7) }
+        const start = addDays(anchor, -sinceMonday)
+        return { start, end: addDays(start, 7) }
     }
     if (view === 'month') return { start: fromUTC(Date.UTC(y, m - 1, 1)), end: fromUTC(Date.UTC(y, m, 1)) }
     return { start: `${y}-01-01`, end: `${y + 1}-01-01` }
@@ -34,24 +33,24 @@ export function periodRange(view: Period, anchor: string): Range {
 /** The same kind of period, one step back (-1) or forward (+1). */
 export function shiftAnchor(view: Period, anchor: string, step: number): string {
     const y = +anchor.slice(0, 4), m = +anchor.slice(5, 7)
-    if (view === 'day') return addDaysTo(anchor, step)
-    if (view === 'week') return addDaysTo(anchor, 7 * step)
+    if (view === 'day') return addDays(anchor, step)
+    if (view === 'week') return addDays(anchor, 7 * step)
     if (view === 'month') return fromUTC(Date.UTC(y, m - 1 + step, 1))
     return `${y + step}-01-01`
 }
 
-const short = (d: string) => `${MONTH_NAMES[+d.slice(5, 7) - 1].slice(0, 3)} ${+d.slice(8, 10)}`
+const short = (d: string) => `${MONTHS[+d.slice(5, 7) - 1]} ${+d.slice(8, 10)}`
 
 /** "Today", "Mon, Oct 5", "Oct 11 – 17", "October 2026", "2026" */
 export function periodTitle(view: Period, range: Range, today: string): string {
     if (view === 'day') {
         if (range.start === today) return 'Today'
-        if (range.start === addDaysTo(today, -1)) return 'Yesterday'
+        if (range.start === addDays(today, -1)) return 'Yesterday'
         const weekday = new Date(toUTC(range.start)).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })
         return `${weekday}, ${short(range.start)}`
     }
     if (view === 'week') {
-        const last = addDaysTo(range.end, -1)
+        const last = addDays(range.end, -1)
         return last.slice(5, 7) === range.start.slice(5, 7) ? `${short(range.start)} – ${+last.slice(8, 10)}` : `${short(range.start)} – ${short(last)}`
     }
     if (view === 'month') return `${MONTH_NAMES[+range.start.slice(5, 7) - 1]} ${range.start.slice(0, 4)}`

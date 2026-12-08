@@ -3,6 +3,9 @@ import { supabase } from '../../../shared/supabase'
 import { fetchAllRows } from '../../../shared/fetchAllRows'
 import { useTransactionStore } from './useTransactionStore'
 
+/** A long list in batches of 200, so each request stays a sensible size. */
+const chunks = <T,>(list: T[], size = 200) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size))
+
 /** All your transactions, newest first (every one, past Supabase's 1,000-row limit). Null if it can't load. */
 export async function loadAllTransactions(): Promise<any[] | null> {
     try {
@@ -27,8 +30,8 @@ export async function transactionsByIds(ids: string[]): Promise<{ id: string; da
 /** Moves transactions to another category, a batch at a time. Also updates the list already on screen. */
 export async function recategorize(changes: { category: string; ids: string[] }[]): Promise<void> {
     for (const { category, ids } of changes) {
-        for (let i = 0; i < ids.length; i += 200) {
-            const { error } = await supabase.from('transactions').update({ category_label: category }).in('id', ids.slice(i, i + 200))
+        for (const part of chunks(ids)) {
+            const { error } = await supabase.from('transactions').update({ category_label: category }).in('id', part)
             if (error) throw new Error(`Couldn't move your transactions to ${category}: ${error.message}`)
         }
     }
@@ -49,8 +52,6 @@ export interface DeletedTransactions {
     /** Paybacks that pointed at a deleted expense: payback id -> expense id */
     paybacks: { id: string; reimburses_id: string }[]
 }
-
-const chunks = <T,>(list: T[], size = 200) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size))
 
 async function selectIn(table: string, column: string, ids: string[]): Promise<any[]> {
     const out: any[] = []
