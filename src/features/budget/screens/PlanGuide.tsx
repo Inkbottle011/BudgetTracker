@@ -1,9 +1,10 @@
 // "Plan with questions": a short guide that asks about your jobs, regular costs and saving goals,
 // works out the monthly amounts, and puts them into the budget. Everything stays editable afterwards.
 import { useEffect, useMemo, useState } from 'react'
-import { View, Text, TextInput, TouchableOpacity, Modal, ScrollView, StyleSheet } from 'react-native'
+import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native'
 import { useTheme, useStyles, Palette, tabular } from '../../../shared/theme/theme'
-import { Button, Field, Segmented, useIsWide } from '../../../shared/ui/ui'
+import { Button, Field, Segmented } from '../../../shared/ui/ui'
+import { Dialog } from '../../../shared/ui/Dialog'
 import { money, roundCents } from '../../../shared/money/format'
 import { parseAmount } from '../../../shared/money/entry'
 import { localToday } from '../../../shared/dates'
@@ -42,7 +43,6 @@ export function PlanGuide({ year, items, amountFor, onClose, onSaved }: {
     onClose: () => void
     onSaved: (result: { added: number; updated: number }) => void
 }) {
-    const wide = useIsWide()
     const { c: C } = useTheme()
     const s = useStyles(makeStyles)
     const today = localToday()
@@ -304,34 +304,25 @@ export function PlanGuide({ year, items, amountFor, onClose, onSaved }: {
     const body = [incomeStep, costsStep, savingStep, reviewStep][step]
 
     return (
-        <Modal visible transparent animationType={wide ? 'fade' : 'slide'} onRequestClose={onClose}>
-            <View style={[s.overlay, !wide && s.overlayPhone]}>
-                <View style={[s.modal, !wide && s.modalPhone]}>
-                    <View style={s.header}>
-                        <View style={{ flexShrink: 1 }}>
-                            <Text style={s.stepCount}>Step {step + 1} of {STEPS.length}</Text>
-                            <Text style={s.title} accessibilityRole="header">{STEPS[step]}</Text>
-                        </View>
-                        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={s.x}>
-                            <Text style={[s.xText, { fontSize: 18 }]}>✕</Text>
-                        </TouchableOpacity>
-                    </View>
-                    <View style={s.progress}>
-                        {STEPS.map((_, i) => <View key={i} style={[s.progressBit, i <= step && { backgroundColor: C.primary }]} />)}
-                    </View>
-                    <ScrollView style={s.body} contentContainerStyle={s.bodyContent} keyboardShouldPersistTaps="handled">
-                        <Text style={s.intro}>{STEP_INTROS[step]}</Text>
-                        {body}
-                    </ScrollView>
-                    <View style={s.footer}>
-                        {step > 0 ? <Button variant="secondary" label="Back" onPress={() => setStep(step - 1)} /> : <View />}
-                        {step < STEPS.length - 1
-                            ? <Button label="Next" onPress={next} />
-                            : <Button label="Add to my budget" onPress={save} loading={saving} disabled={!reviewItems.length} />}
-                    </View>
+        <Dialog
+            big maxWidth={640} onClose={onClose}
+            kicker={`Step ${step + 1} of ${STEPS.length}`} title={STEPS[step]}
+            underTitle={
+                <View style={s.progress}>
+                    {STEPS.map((_, i) => <View key={i} style={[s.progressBit, i <= step && { backgroundColor: C.primary }]} />)}
                 </View>
-            </View>
-        </Modal>
+            }
+            buttons={<>
+                {step > 0 && <Button variant="secondary" label="Back" onPress={() => setStep(step - 1)} />}
+                <View style={{ flex: 1 }} />
+                {step < STEPS.length - 1
+                    ? <Button label="Next" onPress={next} />
+                    : <Button label="Add to my budget" onPress={save} loading={saving} disabled={!reviewItems.length} />}
+            </>}
+        >
+            <Text style={s.intro}>{STEP_INTROS[step]}</Text>
+            {body}
+        </Dialog>
     )
 }
 
@@ -442,19 +433,9 @@ function TotalLine({ label, value, color, s }: { label: string; value: number; c
 }
 
 const makeStyles = (C: Palette) => StyleSheet.create({
-    overlay: { flex: 1, backgroundColor: C.scrim, justifyContent: 'center', alignItems: 'center', padding: 16 },
-    overlayPhone: { padding: 0, justifyContent: 'flex-end' },
-    modal: { backgroundColor: C.surface, borderRadius: 16, borderWidth: 1, borderColor: C.line, width: '100%', maxWidth: 640, maxHeight: '92%' },
-    modalPhone: { flex: 1, maxHeight: '100%', borderRadius: 0, borderWidth: 0 },
-    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 10 },
-    stepCount: { fontSize: 12, fontWeight: '600', color: C.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
-    title: { fontSize: 21, fontWeight: '700', color: C.ink, marginTop: 2 },
     progress: { flexDirection: 'row', gap: 4, paddingHorizontal: 20, paddingBottom: 12 },
     progressBit: { flex: 1, height: 4, borderRadius: 2, backgroundColor: C.track },
-    body: { flexGrow: 0, flexShrink: 1, borderTopWidth: 1, borderColor: C.line },
-    bodyContent: { padding: 20 },
     intro: { fontSize: 14, color: C.text, lineHeight: 20, marginBottom: 16 },
-    footer: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingHorizontal: 20, paddingVertical: 14, borderTopWidth: 1, borderColor: C.line },
     question: { fontSize: 16, fontWeight: '700', color: C.ink, marginBottom: 8 },
     label: { fontSize: 13, fontWeight: '600', color: C.text, marginBottom: 6 },
     help: { fontSize: 12.5, color: C.muted, lineHeight: 18, marginBottom: 6 },
