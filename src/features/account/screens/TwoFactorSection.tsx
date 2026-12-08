@@ -130,7 +130,7 @@ export function TwoFactorSection({ onChange }: { onChange: (on: boolean) => void
 
             {setup && (
                 <View style={styles.setup}>
-                    <Text style={styles.intro}>Takes about a minute. Have your phone ready.</Text>
+                    <Text style={styles.body}>Takes about a minute. Have your phone ready.</Text>
                     <Segmented<Phone> value={phone} onChange={setPhone} options={PHONES} />
 
                     <Text style={styles.step}>1. Get an authenticator app</Text>
@@ -204,7 +204,6 @@ export function TwoFactorSection({ onChange }: { onChange: (on: boolean) => void
                         Add a second one, like another phone or a password manager, so you can still sign in if you lose your phone.
                     </Text>
                     <Button variant="secondary" small label={status.authenticators.length > 1 ? 'Add another authenticator' : 'Add a backup authenticator'}
-                        accessibilityLabel={status.authenticators.length > 1 ? 'Add another authenticator' : 'Add a backup authenticator'}
                         onPress={begin} loading={busy} style={styles.start} />
                 </View>
             )}
@@ -239,7 +238,6 @@ const makeStyles = (C: Palette) => StyleSheet.create({
     badgeText: { fontSize: 12, fontWeight: '600' },
     setup: { gap: 10 },
     step: { fontSize: 15, color: C.ink, fontWeight: '700', marginTop: 8 },
-    intro: { fontSize: 14, color: C.text, lineHeight: 20 },
     body: { fontSize: 14, color: C.text, lineHeight: 20 },
     bullet: { flexDirection: 'row', gap: 8, paddingLeft: 4 },
     bulletMark: { fontSize: 14, color: C.muted, lineHeight: 20, width: 16 },

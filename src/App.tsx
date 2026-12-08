@@ -11,9 +11,6 @@ import { TransactionsScreen } from './features/transactions'
 import { BudgetScreen } from './features/budget'
 import { SettingsScreen } from './features/settings'
 import { ForumScreen } from './features/forum'
-
-/** Lets the top bar (outside the pages) open a page, such as the forum from the account menu. */
-export const navigationRef = createNavigationContainerRef<any>()
 import { SubscriptionsScreen, syncSubscriptionCharges } from './features/subscriptions'
 import { SpaceBackground } from './features/appearance'
 import { ErrorBoundary } from './shared/ui/ErrorBoundary'
@@ -21,14 +18,16 @@ import { Ionicons } from '@expo/vector-icons'
 import { Toast } from './shared/ui/Toast'
 import { UpdateBanner } from './shared/ui/UpdateBanner'
 import { usePrivacy } from './shared/ui/Private'
-import { ToastContext } from './shared/ui/ToastContext'
+import { ToastContext, useToastContext } from './shared/ui/ToastContext'
 import { useToast } from './shared/ui/useToast'
-import { useToastContext } from './shared/ui/ToastContext'
 import { ThemeProvider, useTheme, useStyles, Palette } from './shared/theme/theme'
 import { Button } from './shared/ui/ui'
 import { tabScreenLayout } from './shared/ui/TabScreenLayout'
 
 const Tab = createBottomTabNavigator()
+
+/** Lets the top bar (outside the pages) open a page, such as the forum from the account menu. */
+export const navigationRef = createNavigationContainerRef<any>()
 
 /** The bar across the top: the app name, and your initial, which opens the account menu. */
 export function AppHeader({ userEmail }: { userEmail: string }) {
@@ -198,16 +197,11 @@ function Waiting() {
   )
 }
 
-/** Light or dark status bar text to match the theme. */
-function ThemedStatusBar() {
-  // The top bar is a deep theme color in both light and dark, so the status bar text is always light
-  return <StatusBar style="light" />
-}
-
 export default function App() {
   return (
     <ThemeProvider>
-      <ThemedStatusBar />
+      {/* The top bar is a deep theme color in light and dark, so the status bar text is always light */}
+      <StatusBar style="light" />
       <View style={{ flex: 1 }}>
         <SpaceBackground />
         <AppContent />
@@ -224,26 +218,26 @@ function AppContent() {
   const [chargesSynced, setChargesSynced] = useState(false)
   const [needsCode, setNeedsCode] = useState<boolean | null>(null)
   const { toast, showToast, hideToast } = useToast()
-  
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session)
       setLoading(false)
     })
-    
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       // Fired when the user opens the reset link from their email
       if (event === 'PASSWORD_RECOVERY') setIsRecovering(true)
       setSession(session)
     })
-    
+
     // Links from Supabase emails (password reset, email confirmation) come back with ?code=...
     async function handleAuthLink(url: string | null) {
       if (!url) return
       const { queryParams } = Linking.parse(url)
       const code = typeof queryParams?.code === 'string' ? queryParams.code : null
       const errorDescription = typeof queryParams?.error_description === 'string' ? queryParams.error_description : null
-      
+
       if (code) {
         const { error } = await supabase.auth.exchangeCodeForSession(code)
         if (error) setLinkError('That link is invalid or has expired. Please request a new one.')
@@ -252,29 +246,29 @@ function AppContent() {
       } else {
         return
       }
-      
+
       // Clear the code from the browser address bar so a refresh doesn't reuse it
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
         window.history.replaceState({}, document.title, window.location.pathname)
       }
     }
-    
+
     Linking.getInitialURL().then(handleAuthLink)
     const linkSub = Linking.addEventListener('url', ({ url }) => handleAuthLink(url))
-    
+
     return () => {
       subscription.unsubscribe()
       linkSub.remove()
     }
   }, [])
-  
+
   // With two-factor sign-in on, ask for the code before showing anything
   const accessToken = session?.access_token
   useEffect(() => {
     if (!session) { setNeedsCode(null); return }
     needsTwoFactorCode().then(setNeedsCode).catch(() => setNeedsCode(false))
   }, [accessToken, !!session])
-  
+
   // Once signed in, add any subscription charges that came due while the app was closed
   // (or while Supabase was paused) before the tabs load their data
   const userId = session?.user?.id
@@ -287,14 +281,14 @@ function AppContent() {
     const timer = setTimeout(finish, 8000) // don't hold the app up if the database is slow
     return () => { done = true; clearTimeout(timer) }
   }, [userId])
-  
+
   if (loading) return <Waiting />
   if (session && isRecovering) return <ResetPasswordScreen onDone={() => setIsRecovering(false)} />
   if (!session) return <AuthScreen key={linkError ?? "auth"} initialError={linkError} />
   if (needsCode === null) return <Waiting />
   if (needsCode) return <TwoFactorPrompt onDone={() => setNeedsCode(false)} />
   if (!chargesSynced) return <Waiting />
-  
+
   return (
     <ErrorBoundary>
       <ToastContext.Provider value={{ showToast }}>

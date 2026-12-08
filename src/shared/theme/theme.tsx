@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { BACKGROUND_KEY, BackgroundSettings, DEFAULT_BACKGROUND, parseBackground } from './background'
 import { THEMES, DEFAULT_THEME, isThemeId, type Palette, type ThemeId } from './themes'
 
-// The default theme (Night sky). Other themes are in lib/themes.ts.
+// The default theme (Night sky). Other themes are in themes.ts.
 export const light: Palette = THEMES.nightSky.light
 export const dark: Palette = THEMES.nightSky.dark
 export type { Palette }
@@ -73,6 +73,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
             .catch(() => {})
     }, [])
 
+    /** Changes the moving background and remembers it. */
+    const changeBackground = (change: Partial<BackgroundSettings>) => setBg(prev => {
+        const next = { ...prev, ...change }
+        AsyncStorage.setItem(BACKGROUND_KEY, JSON.stringify(next)).catch(() => {})
+        return next
+    })
+
     const value = useMemo<ThemeValue>(() => {
         const scheme = preference === 'system' ? (device === 'dark' ? 'dark' : 'light') : preference
         const c = THEMES[themeId][scheme === 'dark' ? 'dark' : 'light']
@@ -85,24 +92,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
                 AsyncStorage.setItem(APPEARANCE_KEY, p).catch(() => {})
             },
             background,
-            setBackground: (change: Partial<BackgroundSettings>) => {
-                setBg(prev => {
-                    const next = { ...prev, ...change }
-                    AsyncStorage.setItem(BACKGROUND_KEY, JSON.stringify(next)).catch(() => {})
-                    return next
-                })
-            },
+            setBackground: changeBackground,
             backdrop: background.scene === 'off' ? c.page : 'transparent',
             themeId,
             setThemeId: (id: ThemeId) => {
                 setTheme(id)
                 AsyncStorage.setItem(COLOR_THEME_KEY, id).catch(() => {})
                 // The moving background takes on the theme's color (it can still be changed after)
-                setBg(prev => {
-                    const next = { ...prev, tint: THEMES[id].tint }
-                    AsyncStorage.setItem(BACKGROUND_KEY, JSON.stringify(next)).catch(() => {})
-                    return next
-                })
+                changeBackground({ tint: THEMES[id].tint })
             },
         }
     }, [preference, device, background, themeId])

@@ -16,17 +16,16 @@ async function factors() {
     const all = (data?.all ?? []) as any[]
     let ready = all.filter(f => f.status === 'verified' && f.factor_type === 'totp')
     if (!ready.length) ready = (data?.totp ?? []) as any[]
-    return { all, ready, verified: ready[0] ?? null }
+    return { all, ready }
 }
 
 /** An authenticator app set up for this account. You can have more than one (a backup). */
 export interface Authenticator { id: string; name: string }
 
-export async function twoFactorStatus(): Promise<{ on: boolean; factorId: string | null; authenticators: Authenticator[] }> {
+export async function twoFactorStatus(): Promise<{ on: boolean; authenticators: Authenticator[] }> {
     const { ready } = await factors()
     return {
         on: ready.length > 0,
-        factorId: ready[0]?.id ?? null,
         authenticators: ready.map((f, i) => ({ id: f.id, name: f.friendly_name || (i === 0 ? 'Authenticator' : `Authenticator ${i + 1}`) })),
     }
 }
@@ -38,7 +37,6 @@ function nextName(taken: string[]) {
     for (let n = 3; ; n++) if (!taken.includes(`Authenticator ${n}`)) return `Authenticator ${n}`
 }
 
-/** Starts setup: returns the QR code to scan and the key to type in by hand. */
 /**
  * Supabase returns the QR code as "data:image/svg+xml;utf-8,<svg ...>" with the SVG unencoded.
  * Browsers read the first "#" (in colors like #000000) as the start of a URL fragment and drop
@@ -54,6 +52,7 @@ export function qrImageUri(qr: string): string {
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(body)}`
 }
 
+/** Starts setup: returns the QR code to scan and the key to type in by hand. */
 export async function startTwoFactorSetup(): Promise<{ factorId: string; qrCode: string; secret: string }> {
     // A setup that was started but never confirmed would block a new one
     const { all, ready } = await factors()

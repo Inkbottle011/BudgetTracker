@@ -1,6 +1,6 @@
 jest.mock('../../../shared/supabase', () => require('../../../../test/fakeSupabase').module)
 
-/** Loads lib/bankConnect fresh with a given platform and settings, plus the fake server it talks to. */
+/** Loads bankConnect fresh with a given platform and settings, plus the fake server it talks to. */
 function load(env: Record<string, string>, os = 'web') {
     jest.resetModules()
     jest.doMock('react-native', () => ({ Platform: { OS: os } }))

@@ -5,7 +5,7 @@ export const TYPES = ['Income', 'Expense', 'Savings', 'Investment']
 // counted); subscriptions can be none of these
 export const TRANSACTION_TYPES = [...TYPES, 'Reimbursement', 'Withdrawal', 'Transfer']
 
-// Type colors live in lib/theme.tsx (typeColors / <TypeBadge>), so they follow light and dark mode
+// Type colors live in shared/theme/theme.tsx (typeColors / <TypeBadge>), so they follow light and dark mode
 
 export const DEFAULT_CATEGORIES: Record<string, string[]> = {
     Income:     ['Salary', 'Freelance', 'Bonus', 'Other'],

@@ -4,6 +4,7 @@ import * as Linking from 'expo-linking'
 import { supabase } from '../../../shared/supabase'
 import { useTheme, useStyles, Palette } from '../../../shared/theme/theme'
 import { Button, Field, Segmented } from '../../../shared/ui/ui'
+import { passwordProblem, passwordStrength as strengthOf } from '../logic/password'
 
 // Only blame the password when Supabase actually says the credentials are wrong.
 // Anything else (server errors, network problems) shows the real reason.
@@ -108,16 +109,7 @@ export default function AuthScreen({ initialError }: { initialError?: string | n
     const [loading, setLoading] = useState(false)
     const [errors, setErrors] = useState<{ email?: string; password?: string; general?: string }>(initialError ? { general: initialError } : {})
     const [success, setSuccess] = useState<string | null>(null)
-    const [passwordStrength, setPasswordStrength] = useState(0)
-
-    function getPasswordStrength(pwd: string): number {
-        let strength = 0
-        if (pwd.length >= 8) strength++
-        if (/[A-Z]/.test(pwd)) strength++
-        if (/[0-9]/.test(pwd)) strength++
-        if (/[^A-Za-z0-9]/.test(pwd)) strength++
-        return strength
-    }
+    const passwordStrength = strengthOf(password)
 
     function validate() {
         const newErrors: { email?: string; password?: string } = {}
@@ -130,10 +122,8 @@ export default function AuthScreen({ initialError }: { initialError?: string | n
         } else if (!password) {
             newErrors.password = 'Password is required'
         } else if (!isLogin) {
-            if (password.length < 8) newErrors.password = 'Password must be at least 8 characters'
-            else if (!/[A-Z]/.test(password)) newErrors.password = 'Must contain an uppercase letter'
-            else if (!/[0-9]/.test(password)) newErrors.password = 'Must contain a number'
-            else if (!/[^A-Za-z0-9]/.test(password)) newErrors.password = 'Must contain a special character'
+            const problem = passwordProblem(password)
+            if (problem) newErrors.password = problem
         } else {
             if (password.length < 6) newErrors.password = 'Password must be at least 6 characters'
         }
@@ -168,7 +158,6 @@ export default function AuthScreen({ initialError }: { initialError?: string | n
                 } else {
                     setIsLogin(true)
                     setPassword('')
-                    setPasswordStrength(0)
                     setSuccess('Account created! Check your email to confirm before signing in.')
                 }
             }
@@ -180,23 +169,16 @@ export default function AuthScreen({ initialError }: { initialError?: string | n
         }
     }
 
-    function openForgot(show: boolean) {
-        setIsForgot(show)
-        setIsLogin(true)
+    /** Moving between signing in, creating an account and resetting a password starts the form fresh. */
+    function startOver(forgot: boolean, login: boolean) {
+        setIsForgot(forgot)
+        setIsLogin(login)
         setErrors({})
         setSuccess(null)
         setPassword('')
-        setPasswordStrength(0)
     }
-
-    function switchMode(mode: Mode) {
-        if ((mode === 'signin') === isLogin) return
-        setIsLogin(mode === 'signin')
-        setErrors({})
-        setSuccess(null)
-        setPassword('')
-        setPasswordStrength(0)
-    }
+    const openForgot = (show: boolean) => startOver(show, true)
+    const switchMode = (mode: Mode) => { if ((mode === 'signin') !== isLogin) startOver(false, mode === 'signin') }
 
     const strengthLabel = passwordStrength <= 1 ? 'Weak' : passwordStrength === 2 ? 'Fair' : passwordStrength === 3 ? 'Good' : 'Strong'
     const strengthColor = passwordStrength <= 1 ? c.bad : passwordStrength === 2 ? c.warn : passwordStrength === 3 ? c.primary : c.good
@@ -238,11 +220,7 @@ export default function AuthScreen({ initialError }: { initialError?: string | n
                         label="Password"
                         placeholder={isLogin ? 'Your password' : 'Min. 8 chars, uppercase, number, symbol'}
                         value={password}
-                        onChangeText={(t) => {
-                            setPassword(t)
-                            setPasswordStrength(getPasswordStrength(t))
-                            setErrors(e => ({ ...e, password: undefined }))
-                        }}
+                        onChangeText={(t) => { setPassword(t); setErrors(e => ({ ...e, password: undefined })) }}
                         error={errors.password}
                         hint={!isLogin && password.length === 0 ? 'Use at least 8 characters with an uppercase letter, a number and a symbol.' : undefined}
                         shown={showPassword}

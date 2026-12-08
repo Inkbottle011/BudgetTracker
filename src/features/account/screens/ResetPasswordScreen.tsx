@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native'
 import { supabase } from '../../../shared/supabase'
 import { Button } from '../../../shared/ui/ui'
 import { AuthCard, FormMessage, PasswordField } from './AuthScreen'
+import { passwordProblem } from '../logic/password'
 
 // Shown after the user opens the reset link from their email.
 // At this point Supabase has signed them in with a temporary recovery session.
@@ -14,17 +15,8 @@ export default function ResetPasswordScreen({ onDone }: { onDone: () => void }) 
     const [error, setError] = useState<string | null>(null)
     const [success, setSuccess] = useState(false)
 
-    function validate(): string | null {
-        if (password.length < 8) return 'Password must be at least 8 characters'
-        if (!/[A-Z]/.test(password)) return 'Must contain an uppercase letter'
-        if (!/[0-9]/.test(password)) return 'Must contain a number'
-        if (!/[^A-Za-z0-9]/.test(password)) return 'Must contain a special character'
-        if (password !== confirm) return 'Passwords do not match'
-        return null
-    }
-
     async function handleSave() {
-        const problem = validate()
+        const problem = passwordProblem(password) ?? (password !== confirm ? 'Passwords do not match' : null)
         if (problem) { setError(problem); return }
         setLoading(true)
         setError(null)

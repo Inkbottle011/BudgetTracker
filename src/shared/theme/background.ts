@@ -1,5 +1,5 @@
 // The moving space background: what you can choose in Settings, and the colors for each choice.
-// To add a color, add it to TINTS and TINT_COLORS. The animation itself is in lib/spaceScene.ts.
+// To add a color, add it to TINTS and TINT_COLORS. The animation itself is in features/appearance/logic/spaceScene.ts.
 
 export type Scene = 'off' | 'stars' | 'warp' | 'nebula'
 export type Speed = 'calm' | 'normal' | 'lively'

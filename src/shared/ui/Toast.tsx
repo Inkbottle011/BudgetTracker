@@ -13,7 +13,6 @@ interface ToastProps {
     type?: ToastType
     visible: boolean
     onHide: () => void
-    duration?: number
     action?: ToastAction
 }
 
@@ -21,12 +20,12 @@ interface ToastProps {
  * A short message that slides in under the header and goes away on its own. Errors stay a little longer,
  * and a message with a button (Undo) stays long enough to use it.
  */
-export function Toast({ message, type = 'success', visible, onHide, duration, action }: ToastProps) {
+export function Toast({ message, type = 'success', visible, onHide, action }: ToastProps) {
     const { c: C } = useTheme()
     const styles = useStyles(makeStyles)
     const { width } = useWindowDimensions()
     const opacity = useRef(new Animated.Value(0)).current
-    const shownFor = duration ?? (action ? 8000 : type === 'error' ? 5000 : 3000)
+    const shownFor = action ? 8000 : type === 'error' ? 5000 : 3000
 
     useEffect(() => {
         if (visible) {

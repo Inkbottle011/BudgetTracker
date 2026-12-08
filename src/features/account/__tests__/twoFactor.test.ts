@@ -36,7 +36,7 @@ describe('more than one authenticator (a backup)', () => {
     it('lists every authenticator', async () => {
         have(factor('a', 'Authenticator'), factor('b', 'Backup authenticator'))
         expect(await twoFactorStatus()).toEqual({
-            on: true, factorId: 'a',
+            on: true,
             authenticators: [{ id: 'a', name: 'Authenticator' }, { id: 'b', name: 'Backup authenticator' }],
         })
     })

@@ -1,4 +1,4 @@
-// Shared building blocks so every screen looks and behaves the same. Colors come from lib/theme.
+// Shared building blocks so every screen looks and behaves the same. Colors come from the theme.
 import { ReactNode, RefObject } from 'react'
 import {
     View, Text, TextInput, TouchableOpacity, ActivityIndicator, ScrollView, StyleSheet,
