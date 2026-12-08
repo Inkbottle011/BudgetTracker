@@ -502,6 +502,15 @@ describe('Suggestions forum', () => {
     })
 })
 
+describe('getting started', () => {
+    it('offers to bring back the getting-started list after it was hidden', async () => {
+        const { setChecklistHidden } = require('../../onboarding/logic/remember')
+        await setChecklistHidden(true)
+        await renderSettings()
+        expect(await screen.findByText('Show the getting-started list')).toBeTruthy()
+    })
+})
+
 describe('order', () => {
     /** Every piece of text on the page, top to bottom. */
     function textsInOrder(): string[] {

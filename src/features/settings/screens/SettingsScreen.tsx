@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { TwoFactorSection } from '../../account'
 import { LinkedBanksSection } from '../../bank'
+import { ShowGettingStartedAgain } from '../../onboarding'
 import { useNavigation } from '@react-navigation/native'
 import { Page, PageTitle, Section, Segmented } from '../../../shared/ui/ui'
 import { useTheme, useStyles, Palette, Preference } from '../../../shared/theme/theme'
@@ -41,6 +42,7 @@ export default function SettingsScreen() {
                 <Text style={styles.help}>Match device follows your phone or computer's light or dark setting. Picking a theme also sets the moving background's color.</Text>
             </Section>
             <BackgroundSection />
+            <ShowGettingStartedAgain />
             <ForumLink />
             <AboutSection />
         </Page>
