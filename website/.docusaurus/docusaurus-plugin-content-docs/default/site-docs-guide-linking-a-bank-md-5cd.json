@@ -1,0 +1,29 @@
+{
+  "id": "guide/linking-a-bank",
+  "title": "Linking a bank",
+  "description": "Have new transactions and balances come in by themselves every morning.",
+  "source": "@site/../docs/guide/linking-a-bank.md",
+  "sourceDirName": "guide",
+  "slug": "/guide/linking-a-bank",
+  "permalink": "/BudgetTracker/docs/guide/linking-a-bank",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Inkbottle011/BudgetTracker/edit/master/docs/../docs/guide/linking-a-bank.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 6,
+  "frontMatter": {
+    "sidebar_position": 6,
+    "title": "Linking a bank",
+    "description": "Have new transactions and balances come in by themselves every morning."
+  },
+  "sidebar": "guide",
+  "previous": {
+    "title": "Subscriptions",
+    "permalink": "/BudgetTracker/docs/guide/subscriptions"
+  },
+  "next": {
+    "title": "Splitting expenses",
+    "permalink": "/BudgetTracker/docs/guide/splitting-expenses"
+  }
+}

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, within } from '@testing-library/react-native'
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react-native'
 import Dashboard from '../screens/DashboardScreen'
 import { useTransactionStore } from '../../transactions/logic/useTransactionStore'
 import { fake } from '../../../../test/fakeSupabase'

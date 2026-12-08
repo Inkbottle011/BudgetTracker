@@ -9,11 +9,14 @@ import { useBudgetLogic } from '../logic/useBudgetLogic'
 import { BudgetTable, BudgetViewProps } from './BudgetTable'
 import { BudgetMonthView } from './BudgetMonthView'
 import { PlanGuide } from './PlanGuide'
+import { usePlanGuideOnArrival } from '../logic/arrival'
 import { BudgetSimpleView } from './BudgetSimpleView'
 import { SplitCategory } from './SplitCategory'
 import { RenameCategory } from './RenameCategory'
 import { UnplannedCategories } from './UnplannedCategories'
-import { unplannedCategories } from '../logic/calculations'
+import { unplannedCategories, retiredBy, isRetiredIn } from '../logic/calculations'
+import { RetireCategory } from './RetireCategory'
+import { RetiredItems } from './RetiredItems'
 import { renameBudgetItem, mergeBudgetItems, undoMerge, addBudgetItem } from '../logic/data'
 import { useTransactionStore, loadAllTransactions, moveCategory, recategorize } from '../../transactions/api'
 import { moveSubscriptionsOutOf, moveSubscriptionsBack } from '../../subscriptions/api'
@@ -26,8 +29,10 @@ export default function BudgetScreen() {
     const styles = useStyles(makeStyles)
     const [month, setMonth] = useState(new Date().getMonth() + 1)
     const [guideOpen, setGuideOpen] = useState(false)
+    usePlanGuideOnArrival(() => setGuideOpen(true))
     const [splitting, setSplitting] = useState<BudgetItem | null>(null)
     const [renaming, setRenaming] = useState<BudgetItem | null>(null)
+    const [retiring, setRetiring] = useState<BudgetItem | null>(null)
     const stored = useTransactionStore(st => st.transactions)
     const [loadedTx, setLoadedTx] = useState<any[] | null>(null)
     useEffect(() => { if (!stored.length) loadAllTransactions().then(t => { if (t) setLoadedTx(t) }).catch(() => {}) }, [])
@@ -95,8 +100,14 @@ export default function BudgetScreen() {
         return 0
     }
 
+    // Retired items: by the month shown (Simple), or for the whole year (By month: an item retiring
+    // during the year stays in the grid, with its later months marked retired)
+    const retired = retiredBy(logic.items, logic.year, layout === 'simple' ? shownMonth : 1)
+    const inUse = logic.items.filter(i => !retired.includes(i))
+
     const view: BudgetViewProps = {
-        items: logic.items,
+        items: inUse,
+        isRetired: (itemId, m) => isRetiredIn(logic.items.find(i => i.id === itemId) ?? {}, logic.year, m),
         addingType: logic.addingType,
         newItemName: logic.newItemName,
         editingCell: logic.editingCell,
@@ -177,22 +188,31 @@ export default function BudgetScreen() {
                     onPlan={() => setGuideOpen(true)}
                     onSplit={setSplitting}
                     onRename={setRenaming}
+                    onRetire={setRetiring}
+                    year={logic.year}
                     onMove={logic.handleMoveItem}
-                    footer={<UnplannedCategories categories={unplanned} choices={logic.items.filter(i => i.type === 'expense').map(i => i.name)} onMove={moveUnplanned} onAdd={addUnplanned} />}
+                    footer={<UnplannedCategories categories={unplanned} choices={inUse.filter(i => i.type === 'expense').map(i => i.name)} onMove={moveUnplanned} onAdd={addUnplanned} />}
                 />
             ) : wide ? (
                 <BudgetTable {...view} />
             ) : (
                 <BudgetMonthView {...view} month={month} onMonthChange={m => { logic.setEditingCell(null); setMonth(m) }} />
             )}
+            {!logic.loading && (
+                <RetiredItems items={retired} onChange={setRetiring} onBringBack={item => logic.handleBringBack(item.id)} />
+            )}
             <ConfirmDialog
                 visible={!!deleting}
                 title={`Delete ${deleting?.name}?`}
-                message={`This removes ${deleting?.name} and its planned amounts for every month and year. Your transactions stay. You can undo it straight after.`}
+                message={`This removes ${deleting?.name} and its planned amounts for every month and year. Your transactions stay. You can undo it straight after.\n\nNot using it any more, but want to keep its past months? Retire it instead: tap its amount, then Retire.`}
                 confirmLabel="Delete"
                 onCancel={() => setDeleting(null)}
                 onConfirm={() => { const id = deleting!.id; setDeleting(null); logic.handleDeleteItem(id) }}
             />
+            {retiring && (
+                <RetireCategory item={retiring} onClose={() => setRetiring(null)}
+                    onRetire={async (y, m) => { await logic.handleRetire(retiring.id, y, m); setRetiring(null) }} />
+            )}
             {renaming && (
                 <RenameCategory item={renaming} items={logic.items} onClose={() => setRenaming(null)} onRename={(name, into) => rename(renaming, name, into)} />
             )}
@@ -224,7 +244,8 @@ export default function BudgetScreen() {
             {guideOpen && (
                 <PlanGuide
                     year={logic.year}
-                    items={logic.items}
+                    items={logic.items.filter(i => !isRetiredIn(i, logic.year, shownMonth))}
+                    allItems={logic.items}
                     amountFor={amountFor}
                     onClose={() => setGuideOpen(false)}
                     onSaved={({ added, updated }) => {

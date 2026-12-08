@@ -1,0 +1,29 @@
+{
+  "id": "guide/privacy-and-security",
+  "title": "Privacy and security",
+  "description": "Two-factor sign-in, privacy mode, and how your data is kept safe.",
+  "source": "@site/../docs/guide/privacy-and-security.md",
+  "sourceDirName": "guide",
+  "slug": "/guide/privacy-and-security",
+  "permalink": "/BudgetTracker/docs/guide/privacy-and-security",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Inkbottle011/BudgetTracker/edit/master/docs/../docs/guide/privacy-and-security.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 8,
+  "frontMatter": {
+    "sidebar_position": 8,
+    "title": "Privacy and security",
+    "description": "Two-factor sign-in, privacy mode, and how your data is kept safe."
+  },
+  "sidebar": "guide",
+  "previous": {
+    "title": "Splitting expenses",
+    "permalink": "/BudgetTracker/docs/guide/splitting-expenses"
+  },
+  "next": {
+    "title": "Settings and more",
+    "permalink": "/BudgetTracker/docs/guide/settings"
+  }
+}

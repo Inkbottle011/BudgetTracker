@@ -22,7 +22,9 @@ export function SubscriptionForm({ initial, budgetCategories, onSave, onCancel }
     const [saving, setSaving] = useState(false)
     const isEditing = !!initial.id
     const styles = useStyles(makeStyles)
-    const categories = budgetCategories[draft.type]?.length ? budgetCategories[draft.type] : DEFAULT_CATEGORIES[draft.type]
+    const list = budgetCategories[draft.type]?.length ? budgetCategories[draft.type] : (DEFAULT_CATEGORIES[draft.type] ?? [])
+    // Keep its category if it isn't a choice any more (like a retired one), so it isn't lost when editing
+    const categories = draft.category && !list.includes(draft.category) ? [...list, draft.category] : list
 
     function set<K extends keyof SubscriptionDraft>(key: K, value: SubscriptionDraft[K]) {
         setDraft(d => ({ ...d, [key]: value }))

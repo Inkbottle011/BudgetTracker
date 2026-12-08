@@ -10,6 +10,7 @@ import { BudgetList } from './BudgetList'
 import { MonthlyTrend } from './MonthlyTrend'
 import { ActivityList } from './ActivityList'
 import { useStyles, useTheme, Palette } from '../../../shared/theme/theme'
+import { GettingStarted } from '../../onboarding'
 
 const WIDE = 900
 
@@ -72,6 +73,7 @@ export default function Dashboard() {
     return (
         <ScrollView style={[styles.page, { backgroundColor: backdrop }]} contentContainerStyle={[styles.content, !wide && styles.contentNarrow]}>
             <View style={styles.inner}>
+                <GettingStarted onGo={tab => navigation?.navigate?.(tab)} />
                 <PeriodHeader
                     title={logic.title}
                     view={logic.view}
@@ -92,7 +94,7 @@ export default function Dashboard() {
                     remainingDays={logic.daysLeft}
                     wide={wide}
                 />
-                <AccountsRow cash={logic.bank.cash} savings={logic.bank.savings} cards={logic.bank.cards} updatedAt={logic.updatedAt} wide={wide} />
+                <AccountsRow cash={logic.bank.cash} savings={logic.bank.savings} cards={logic.bank.cards} updatedAt={logic.updatedAt} wide={wide} onChanged={logic.reloadAccounts} />
 
                 {wide ? (
                     <View style={styles.columns}>

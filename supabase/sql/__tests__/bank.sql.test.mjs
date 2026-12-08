@@ -296,3 +296,52 @@ describe('pending charges', () => {
         assert.equal((await h.rows(`select 1 from bank_pending_transactions`)).length, 0)
     })
 })
+
+describe('card payment due dates', () => {
+    const dueDay = () => h.rows(`select payment_due_day from bank_accounts`).then(r => r.map(x => x.payment_due_day))
+
+    it('you can set the day of the month your card payment is due', async () => {
+        const { account } = await serverLinks(ALICE)
+        await asUser(ALICE)
+        await h.db.query(`update bank_accounts set payment_due_day = 15 where id = $1`, [account])
+        assert.deepEqual(await dueDay(), [15])
+        await h.db.query(`update bank_accounts set payment_due_day = null where id = $1`, [account])
+        assert.deepEqual(await dueDay(), [null])
+    })
+
+    it('only days 1 to 31', async () => {
+        const { account } = await serverLinks(ALICE)
+        await asUser(ALICE)
+        await assert.rejects(h.db.query(`update bank_accounts set payment_due_day = 0 where id = $1`, [account]), /check/)
+        await assert.rejects(h.db.query(`update bank_accounts set payment_due_day = 32 where id = $1`, [account]), /check/)
+    })
+
+    it('nothing else about an account can be changed from the app', async () => {
+        const { account } = await serverLinks(ALICE)
+        await asUser(ALICE)
+        await assert.rejects(h.db.query(`update bank_accounts set balance_current = 0 where id = $1`, [account]), /permission denied/)
+        await assert.rejects(h.db.query(`update bank_accounts set name = 'x', payment_due_day = 3 where id = $1`, [account]), /permission denied/)
+    })
+
+    it("not other people's cards, and only after two-factor sign-in", async () => {
+        const { account } = await serverLinks(ALICE)
+        await asUser(BOB)
+        await h.db.query(`update bank_accounts set payment_due_day = 9 where id = $1`, [account])
+        await asUser(ALICE, { twoFactor: false })
+        await h.db.query(`update bank_accounts set payment_due_day = 9 where id = $1`, [account])
+        await asUser(ALICE)
+        assert.deepEqual(await dueDay(), [null])
+        await h.as('anon')
+        await assert.rejects(h.db.query(`update bank_accounts set payment_due_day = 9 where id = $1`, [account]), /permission denied/)
+    })
+
+    it('setting up again keeps the due day', async () => {
+        const { account } = await serverLinks(ALICE)
+        await asUser(ALICE)
+        await h.db.query(`update bank_accounts set payment_due_day = 21 where id = $1`, [account])
+        await h.as('job')
+        await h.db.exec(sql('bank/01_setup.sql'))
+        await asUser(ALICE)
+        assert.deepEqual(await dueDay(), [21])
+    })
+})

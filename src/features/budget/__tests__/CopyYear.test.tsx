@@ -46,3 +46,14 @@ it('an empty year offers to copy the year before, with Undo', async () => {
     expect(del).toContainEqual({ method: 'eq', args: ['year', 2027] })
     expect(del).toContainEqual({ method: 'in', args: ['budget_item_id', ['rent', 'pay']] })
 })
+
+it("doesn't copy into the months an item has retired", async () => {
+    fake.table('budget_items', { data: [{ id: 'rent', name: 'Rent', type: 'expense', retired_from: '2027-04-01' }, { id: 'pay', name: 'Pay', type: 'income' }] })
+    await render(<ToastContext.Provider value={{ showToast }}><BudgetScreen /></ToastContext.Provider>)
+    await screen.findByText('Rent')
+    await fireEvent.press(screen.getByLabelText('Next year'))
+    await fireEvent.press(await screen.findByRole('button', { name: "Copy 2026's budget" }))
+    // Simple view in 2027 shows January: Rent is planned then, and retires in April
+    expect(await screen.findByRole('button', { name: 'Change Rent, $900 in January' })).toBeTruthy()
+    expect(screen.getByText('Retires in April')).toBeTruthy()
+})

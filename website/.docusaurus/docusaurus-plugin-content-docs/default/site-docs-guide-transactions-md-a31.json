@@ -1,0 +1,29 @@
+{
+  "id": "guide/transactions",
+  "title": "Transactions",
+  "description": "Adding, importing, sorting out and finding your transactions.",
+  "source": "@site/../docs/guide/transactions.md",
+  "sourceDirName": "guide",
+  "slug": "/guide/transactions",
+  "permalink": "/BudgetTracker/docs/guide/transactions",
+  "draft": false,
+  "unlisted": false,
+  "editUrl": "https://github.com/Inkbottle011/BudgetTracker/edit/master/docs/../docs/guide/transactions.md",
+  "tags": [],
+  "version": "current",
+  "sidebarPosition": 3,
+  "frontMatter": {
+    "sidebar_position": 3,
+    "title": "Transactions",
+    "description": "Adding, importing, sorting out and finding your transactions."
+  },
+  "sidebar": "guide",
+  "previous": {
+    "title": "Dashboard",
+    "permalink": "/BudgetTracker/docs/guide/dashboard"
+  },
+  "next": {
+    "title": "Budget",
+    "permalink": "/BudgetTracker/docs/guide/budget"
+  }
+}
