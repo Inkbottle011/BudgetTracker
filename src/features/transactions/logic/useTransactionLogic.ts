@@ -369,3 +369,5 @@ export function useTransactionLogic() {
         showImport, setShowImport,fetchTransactions,
     }
 }
+/** Everything the Transactions page works with: what useTransactionLogic gives back. */
+export type TransactionLogic = ReturnType<typeof useTransactionLogic>

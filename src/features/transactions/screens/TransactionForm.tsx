@@ -5,69 +5,38 @@ import { Section, Button, Field, Chip } from '../../../shared/ui/ui'
 import { useTheme, useStyles, Palette, tabular } from '../../../shared/theme/theme'
 import { TRANSACTION_TYPES, DEFAULT_CATEGORIES } from '../logic/types'
 import { SplitSection } from './SplitSection'
-import { EditingTransaction } from '../logic/types'
+import type { TransactionLogic } from '../logic/useTransactionLogic'
 import { merchantKey } from '../../../shared/money/entry'
 import { amountText } from '../logic/listLogic'
 import { capitalize } from '../../../shared/text'
 
-interface Props {
-    // Add form
-    type: string
-    category: string
-    name: string
-    amount: string
-    details: string
-    date: string
-    errors: { amount?: string; date?: string; split?: string }
-    saving: boolean
-    success: boolean
-    onTypeChange: (t: string) => void
-    onCategoryChange: (c: string) => void
-    onNameChange: (v: string) => void
-    onAmountChange: (v: string) => void
-    onDetailsChange: (v: string) => void
-    onDateChange: (v: string) => void
-    onAdd: () => void
-    // Edit form
-    editingTransaction: EditingTransaction | null
-    onEditChange: (t: EditingTransaction) => void
-    onSaveEdit: () => void
-    onCancelEdit: () => void
-    /** Adds a copy of the transaction being edited, dated today */
-    onDuplicate: () => void
-    budgetCategories: Record<string, string[]>
-    // Name suggestions from past transactions
-    pastTransactions: any[]
-    onPickSuggestion: (t: any) => void
-    // Splitting an expense with others
-    splitOpen: boolean
-    splits: { person: string; amount: string }[]
-    onOpenSplit: () => void
-    onCloseSplit: () => void
-    onSplitsChange: (rows: { person: string; amount: string }[]) => void
-    onSplitEvenly: () => void
-    /** 'card' sits beside the list on a computer; 'sheet' fills the screen on a phone */
+/** The add/edit form: beside the list on a computer ('card'), filling the screen on a phone ('sheet'). */
+export function TransactionForm({ logic, variant = 'card', onClose }: {
+    logic: TransactionLogic
     variant?: 'card' | 'sheet'
     /** Closes the phone sheet */
     onClose?: () => void
-}
-
-export function TransactionForm({
-    type, category, name, amount, details, date,
-    errors, saving, success,
-    onTypeChange, onCategoryChange, onNameChange,
-    onAmountChange, onDetailsChange, onDateChange, onAdd,
-    editingTransaction, onEditChange, onSaveEdit, onCancelEdit, onDuplicate, budgetCategories,
-    pastTransactions, onPickSuggestion,
-    splitOpen, splits, onOpenSplit, onCloseSplit, onSplitsChange, onSplitEvenly,
-    variant = 'card', onClose,
-}: Props) {
+}) {
+    const {
+        type, category, name, amount, details, date, errors, saving, success, transactions, budgetCategories,
+        setCategory, setName, setDetails, applySuggestion,
+        editingTransaction, setEditingTransaction, handleSaveEdit, duplicateEditing,
+        splitOpen, splits, openSplit, closeSplit, splitEvenly,
+    } = logic
+    // A new type has its own categories; typing in a field clears its error
+    const changeType = (t: string) => { logic.setType(t); setCategory('') }
+    const changeAmount = (v: string) => { logic.setAmount(v); logic.setErrors(e => ({ ...e, amount: undefined })) }
+    const changeDate = (v: string) => { logic.setDate(v); logic.setErrors(e => ({ ...e, date: undefined })) }
+    const changeSplits = (rows: { person: string; amount: string }[]) => { logic.setSplits(rows); logic.setErrors(e => ({ ...e, split: undefined })) }
+    const cancelEdit = () => setEditingTransaction(null)
+    // On a phone, the sheet closes once it's added
+    const add = async () => { if (await logic.handleAdd() && variant === 'sheet') onClose?.() }
     const { c: C } = useTheme()
     const styles = useStyles(makeStyles)
     const isEditing = !!editingTransaction
     const activeType = isEditing ? editingTransaction!.type : type
     const activeCategory = isEditing ? editingTransaction!.category : category
-    const submit = isEditing ? onSaveEdit : onAdd
+    const submit = isEditing ? handleSaveEdit : add
     const title = isEditing ? 'Edit transaction' : 'Add transaction'
 
     const nameRef = useRef<TextInput>(null)
@@ -83,7 +52,7 @@ export function TransactionForm({
         if (isEditing || q.length < 2) return []
         const seen = new Set<string>()
         const starts: any[] = [], contains: any[] = []
-        for (const t of pastTransactions) {
+        for (const t of transactions) {
             const n = (t.name || '').trim()
             const key = n.toLowerCase()
             if (!n || seen.has(key) || key === q) continue
@@ -92,7 +61,7 @@ export function TransactionForm({
             else if (key.includes(q)) contains.push(t)
         }
         return [...starts, ...contains].slice(0, 5)
-    }, [name, pastTransactions, isEditing])
+    }, [name, transactions, isEditing])
 
     const categories = useMemo(() => {
         const list = budgetCategories[activeType]?.length > 0 ? budgetCategories[activeType] : (DEFAULT_CATEGORIES[activeType] ?? [])
@@ -114,7 +83,7 @@ export function TransactionForm({
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: !!t.renameAll }}
                 accessibilityLabel={label}
-                onPress={() => onEditChange({ ...t, renameAll: !t.renameAll })}
+                onPress={() => setEditingTransaction({ ...t, renameAll: !t.renameAll })}
             >
                 <View style={[styles.checkbox, t.renameAll && styles.checkboxOn]}>
                     {t.renameAll && <Text style={styles.checkmark}>✓</Text>}
@@ -140,7 +109,7 @@ export function TransactionForm({
                         label={t}
                         tone={t.toLowerCase()}
                         selected={activeType === t}
-                        onPress={() => isEditing ? onEditChange({ ...editingTransaction!, type: t, category: '' }) : onTypeChange(t)}
+                        onPress={() => isEditing ? setEditingTransaction({ ...editingTransaction!, type: t, category: '' }) : changeType(t)}
                     />
                 ))}
             </View>
@@ -153,7 +122,7 @@ export function TransactionForm({
                         key={c}
                         label={c}
                         selected={activeCategory === c}
-                        onPress={() => isEditing ? onEditChange({ ...editingTransaction!, category: c }) : onCategoryChange(c)}
+                        onPress={() => isEditing ? setEditingTransaction({ ...editingTransaction!, category: c }) : setCategory(c)}
                     />
                 ))}
             </View>
@@ -163,7 +132,7 @@ export function TransactionForm({
                 label="Name"
                 placeholder="e.g. Grocery run, Netflix, Paycheck..."
                 value={isEditing ? editingTransaction!.name : name}
-                onChangeText={v => isEditing ? onEditChange({ ...editingTransaction!, name: v }) : onNameChange(v)}
+                onChangeText={v => isEditing ? setEditingTransaction({ ...editingTransaction!, name: v }) : setName(v)}
                 onFocus={() => setNameFocused(true)}
                 onBlur={() => setTimeout(() => setNameFocused(false), 200)} // let a tap on a suggestion land first
                 onSubmitEditing={() => amountRef.current?.focus()}
@@ -181,7 +150,7 @@ export function TransactionForm({
                                 key={t.id}
                                 accessibilityRole="button"
                                 style={styles.suggestRow}
-                                onPress={() => { onPickSuggestion(t); setNameFocused(false); amountRef.current?.focus() }}
+                                onPress={() => { applySuggestion(t); setNameFocused(false); amountRef.current?.focus() }}
                             >
                                 <View style={{ flex: 1, minWidth: 0 }}>
                                     <Text style={styles.suggestName} numberOfLines={1}>{t.name}</Text>
@@ -203,7 +172,7 @@ export function TransactionForm({
                 label="Amount"
                 placeholder="0.00"
                 value={isEditing ? editingTransaction!.amount : amount}
-                onChangeText={v => isEditing ? onEditChange({ ...editingTransaction!, amount: v }) : onAmountChange(v)}
+                onChangeText={v => isEditing ? setEditingTransaction({ ...editingTransaction!, amount: v }) : changeAmount(v)}
                 onSubmitEditing={submit}
                 returnKeyType="done"
                 keyboardType="decimal-pad"
@@ -216,17 +185,17 @@ export function TransactionForm({
                     rows={splits}
                     total={amount}
                     error={errors.split}
-                    onOpen={onOpenSplit}
-                    onClose={onCloseSplit}
-                    onChange={onSplitsChange}
-                    onSplitEvenly={onSplitEvenly}
+                    onOpen={openSplit}
+                    onClose={closeSplit}
+                    onChange={changeSplits}
+                    onSplitEvenly={splitEvenly}
                 />
             )}
 
             <Text style={styles.label}>Date</Text>
             <DateField
                 value={isEditing ? editingTransaction!.date : date}
-                onChange={v => isEditing ? onEditChange({ ...editingTransaction!, date: v }) : onDateChange(v)}
+                onChange={v => isEditing ? setEditingTransaction({ ...editingTransaction!, date: v }) : changeDate(v)}
                 hasError={!isEditing && !!errors.date}
                 onSubmit={submit}
             />
@@ -237,7 +206,7 @@ export function TransactionForm({
                 label="Details (optional)"
                 placeholder="Add a note..."
                 value={isEditing ? editingTransaction!.details : details}
-                onChangeText={v => isEditing ? onEditChange({ ...editingTransaction!, details: v }) : onDetailsChange(v)}
+                onChangeText={v => isEditing ? setEditingTransaction({ ...editingTransaction!, details: v }) : setDetails(v)}
                 onSubmitEditing={submit}
                 returnKeyType="done"
             />
@@ -247,8 +216,8 @@ export function TransactionForm({
 
             <View style={styles.footer}>
                 <Button label={isEditing ? 'Save changes' : 'Add transaction'} onPress={submit} loading={saving} style={styles.primary} />
-                {isEditing && <Button label="Duplicate" variant="secondary" onPress={onDuplicate} disabled={saving} />}
-                {isEditing && variant === 'card' && <Button label="Cancel" variant="secondary" onPress={onCancelEdit} disabled={saving} />}
+                {isEditing && <Button label="Duplicate" variant="secondary" onPress={duplicateEditing} disabled={saving} />}
+                {isEditing && variant === 'card' && <Button label="Cancel" variant="secondary" onPress={cancelEdit} disabled={saving} />}
             </View>
             {isEditing && <Text style={[styles.hint, { marginTop: 10 }]}>Duplicate adds a copy dated today.</Text>}
         </>

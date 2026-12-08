@@ -5,74 +5,36 @@ import { todayString } from '../../../shared/money/entry'
 import { formatMoney } from '../../../shared/money/format'
 import { TRANSACTION_TYPES } from '../logic/types'
 import { shortDate } from '../../../shared/dates'
-import { listSummary, amountText, describeFilters, DATE_PRESETS, DatePreset, UNCATEGORIZED } from '../logic/listLogic'
+import { listSummary, amountText, describeFilters, DATE_PRESETS, UNCATEGORIZED } from '../logic/listLogic'
 import { ImportModal } from './ImportModal'
+import type { TransactionLogic } from '../logic/useTransactionLogic'
 import { Private } from '../../../shared/ui/Private'
 
-interface Props {
-    rows: any[]
+/** The list of transactions, with search, filters, sorting, pages, selecting to delete, and import/export. */
+export function TransactionList({ logic, wide }: {
+    logic: TransactionLogic
     /** Computer layout (columns) or phone layout (stacked rows) */
     wide: boolean
-    /** Whether there are any transactions at all, before search and filters */
-    hasTransactions: boolean
-    /** Whether a search or filter is narrowing the list */
-    filtering: boolean
-    /** The transaction open in the form, highlighted in the list */
-    activeId?: string | null
-    selectMode: boolean
-    selected: Set<string>
-    confirmDelete: boolean
-    deleting: boolean
-    search: string
-    showFilters: boolean
-    filterType: string | null
-    filterFrom: string
-    filterTo: string
-    filterCategory: string | null
-    datePreset: DatePreset
-    /** Categories to filter by */
-    categories: string[]
-    /** Every row matching the filters (not just this page), for the totals */
-    allRows: any[]
-    sortCol: string
-    sortDir: 'asc' | 'desc'
-    onSearch: (v: string) => void
-    onToggleFilters: () => void
-    onFilterType: (v: string) => void
-    onFilterFrom: (v: string) => void
-    onFilterTo: (v: string) => void
-    onClearFilters: () => void
-    onFilterCategory: (v: string | null) => void
-    onDatePreset: (v: DatePreset) => void
-    onSort: (col: string) => void
-    onRowPress: (t: any) => void
-    onEnterSelect: () => void
-    onExitSelect: () => void
-    onConfirmDelete: () => void
-    onCancelConfirm: () => void
-    onDelete: () => void
-    page: number
-    totalPages: number
-    onPageChange: (p: number) => void
-    onExport: () => void
-    showImport: boolean
-    onImport: () => void
-    onCloseImport: () => void
-    onImported: () => void
-}
-
-export function TransactionList({
-    rows, wide, hasTransactions, filtering, activeId,
-    selectMode, selected, confirmDelete, deleting,
-    search, showFilters, filterType, filterFrom, filterTo, filterCategory, datePreset, categories, allRows,
-    onFilterCategory, onDatePreset,
-    sortCol, sortDir,
-    page, totalPages, onPageChange,
-    onSearch, onToggleFilters, onFilterType, onFilterFrom, onFilterTo, onClearFilters,
-    onSort, onRowPress, onEnterSelect, onExitSelect, onConfirmDelete, onCancelConfirm,
-    onDelete, onExport,
-    showImport, onImport, onCloseImport, onImported,
-}: Props) {
+}) {
+    const {
+        rows, allRows, transactions, filtering, selectMode, selected, confirmDelete, deleting,
+        search, setSearch, showFilters, filterType, filterFrom, setFilterFrom, filterTo, setFilterTo,
+        filterCategory, setFilterCategory, datePreset, setDatePreset, clearFilters,
+        sortCol, sortDir, handleSort, page, totalPages, setPage,
+        handleEditSelect, exitSelectMode, handleDelete, exportToCSV, showImport,
+    } = logic
+    const hasTransactions = transactions.length > 0
+    // The transaction open in the form, highlighted in the list
+    const activeId = logic.editingTransaction?.id
+    const categories = categoryChoices(logic.budgetCategories.Expense, transactions)
+    const toggleFilters = () => logic.setShowFilters(v => !v)
+    const pickType = (t: string) => logic.setFilterType(filterType === t ? null : t)
+    const startSelecting = () => logic.setSelectMode(true)
+    const askToDelete = () => logic.setConfirmDelete(true)
+    const dontDelete = () => logic.setConfirmDelete(false)
+    const openImport = () => logic.setShowImport(true)
+    const closeImport = () => logic.setShowImport(false)
+    const imported = () => { closeImport(); logic.fetchTransactions() }
     const { c: C } = useTheme()
     const styles = useStyles(makeStyles)
     const today = todayString()
@@ -88,7 +50,7 @@ export function TransactionList({
     const amountColor = (d: 'in' | 'out' | 'move') => (d === 'in' ? C.good : d === 'move' ? C.move : C.ink)
 
     const sortHeader = (col: string, label: string, style: any) => (
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Sort by ${label.toLowerCase()}`} onPress={() => onSort(col)} style={style}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Sort by ${label.toLowerCase()}`} onPress={() => handleSort(col)} style={style}>
             <Text style={[styles.headText, sortCol === col && styles.headTextOn, col === 'amount' && { textAlign: 'right' }]}>
                 {label}{sortCol === col ? (sortDir === 'asc' ? ' ↑' : ' ↓') : ''}
             </Text>
@@ -103,7 +65,7 @@ export function TransactionList({
                 style={styles.search}
                 placeholder="Search by name, category, or details..."
                 value={search}
-                onChangeText={onSearch}
+                onChangeText={setSearch}
                 placeholderTextColor={C.faint}
             />
             <View style={styles.tools}>
@@ -113,22 +75,22 @@ export function TransactionList({
                         {confirmDelete ? (
                             <>
                                 <Text style={styles.confirmText}>Are you sure?</Text>
-                                <Button small variant="danger" label={deleting ? 'Deleting...' : `Yes, delete ${n}`} onPress={onDelete} disabled={deleting} />
-                                <Button small variant="secondary" label="Cancel" onPress={onCancelConfirm} disabled={deleting} />
+                                <Button small variant="danger" label={deleting ? 'Deleting...' : `Yes, delete ${n}`} onPress={handleDelete} disabled={deleting} />
+                                <Button small variant="secondary" label="Cancel" onPress={dontDelete} disabled={deleting} />
                             </>
                         ) : (
                             <>
-                                {n > 0 && <Button small variant="danger" label={`Delete ${n}`} onPress={onConfirmDelete} />}
-                                <Button small variant="secondary" label="Cancel" onPress={onExitSelect} />
+                                {n > 0 && <Button small variant="danger" label={`Delete ${n}`} onPress={askToDelete} />}
+                                <Button small variant="secondary" label="Cancel" onPress={exitSelectMode} />
                             </>
                         )}
                     </>
                 ) : (
                     <>
-                        <Button small variant="secondary" label={showFilters ? 'Hide filters' : 'Filter'} onPress={onToggleFilters} />
-                        <Button small variant="secondary" label="Export CSV" onPress={onExport} />
-                        <Button small variant="secondary" label="Import CSV" onPress={onImport} />
-                        <Button small variant="secondary" label="Select" accessibilityLabel="Select transactions to delete" onPress={onEnterSelect} />
+                        <Button small variant="secondary" label={showFilters ? 'Hide filters' : 'Filter'} onPress={toggleFilters} />
+                        <Button small variant="secondary" label="Export CSV" onPress={exportToCSV} />
+                        <Button small variant="secondary" label="Import CSV" onPress={openImport} />
+                        <Button small variant="secondary" label="Select" accessibilityLabel="Select transactions to delete" onPress={startSelecting} />
                     </>
                 )}
             </View>
@@ -139,34 +101,34 @@ export function TransactionList({
                     <Text style={styles.label}>Type</Text>
                     <View style={styles.chips}>
                         {TRANSACTION_TYPES.map(t => (
-                            <Chip key={t} label={t} tone={t.toLowerCase()} selected={filterType === t} onPress={() => onFilterType(t)} />
+                            <Chip key={t} label={t} tone={t.toLowerCase()} selected={filterType === t} onPress={() => pickType(t)} />
                         ))}
                     </View>
                     <Text style={styles.label}>Dates</Text>
                     <View style={styles.chips}>
                         {DATE_PRESETS.map(p => (
-                            <Chip key={p.value} label={p.label} selected={datePreset === p.value} onPress={() => onDatePreset(p.value)} />
+                            <Chip key={p.value} label={p.label} selected={datePreset === p.value} onPress={() => setDatePreset(p.value)} />
                         ))}
                     </View>
                     {datePreset === 'custom' && (
                         <View style={styles.dates}>
                             <View style={styles.dateField}>
-                                <Field label="From" placeholder="YYYY-MM-DD" value={filterFrom} onChangeText={onFilterFrom} />
+                                <Field label="From" placeholder="YYYY-MM-DD" value={filterFrom} onChangeText={setFilterFrom} />
                             </View>
                             <View style={styles.dateField}>
-                                <Field label="To" placeholder="YYYY-MM-DD" value={filterTo} onChangeText={onFilterTo} />
+                                <Field label="To" placeholder="YYYY-MM-DD" value={filterTo} onChangeText={setFilterTo} />
                             </View>
                         </View>
                     )}
                     <Text style={styles.label}>Category</Text>
                     <View style={styles.chips}>
                         {categories.map(c => (
-                            <Chip key={c} label={c} selected={filterCategory?.toLowerCase() === c.toLowerCase()} onPress={() => onFilterCategory(filterCategory?.toLowerCase() === c.toLowerCase() ? null : c)} />
+                            <Chip key={c} label={c} selected={filterCategory?.toLowerCase() === c.toLowerCase()} onPress={() => setFilterCategory(filterCategory?.toLowerCase() === c.toLowerCase() ? null : c)} />
                         ))}
-                        <Chip label="Uncategorized" selected={filterCategory === UNCATEGORIZED} onPress={() => onFilterCategory(filterCategory === UNCATEGORIZED ? null : UNCATEGORIZED)} />
+                        <Chip label="Uncategorized" selected={filterCategory === UNCATEGORIZED} onPress={() => setFilterCategory(filterCategory === UNCATEGORIZED ? null : UNCATEGORIZED)} />
                     </View>
                     {(filterType || filterFrom || filterTo || filterCategory) && (
-                        <Button variant="ghost" label="Clear filters" onPress={onClearFilters} style={{ alignSelf: 'flex-start' }} />
+                        <Button variant="ghost" label="Clear filters" onPress={clearFilters} style={{ alignSelf: 'flex-start' }} />
                     )}
                 </View>
             )}
@@ -178,7 +140,7 @@ export function TransactionList({
                         <Text style={styles.activeTitle}>{described}</Text>
                         <Text style={[styles.activeTotals, tabular]}><Private kind="totals">{totalsLine}</Private></Text>
                     </View>
-                    <Button small variant="secondary" label="Clear" accessibilityLabel="Clear" onPress={onClearFilters} />
+                    <Button small variant="secondary" label="Clear" accessibilityLabel="Clear" onPress={clearFilters} />
                 </View>
             )}
 
@@ -199,7 +161,7 @@ export function TransactionList({
                         <EmptyState
                             title="Nothing matches"
                             body="Try a different search, or clear the filters."
-                            action={<Button small variant="secondary" label="Clear search and filters" onPress={() => { onSearch(''); onClearFilters() }} />}
+                            action={<Button small variant="secondary" label="Clear search and filters" onPress={() => { setSearch(''); clearFilters() }} />}
                         />
                     ) : (
                         <EmptyState title="No transactions yet" body="Add your first one, import a CSV, or link a bank in Settings." />
@@ -221,7 +183,7 @@ export function TransactionList({
                             accessibilityRole={selectMode ? 'checkbox' : 'button'}
                             accessibilityState={selectMode ? { checked: isSelected } : undefined}
                             accessibilityHint={selectMode ? undefined : 'Opens it for editing'}
-                            onPress={() => onRowPress(t)}
+                            onPress={() => handleEditSelect(t)}
                             style={({ pressed }) => [
                                 styles.row,
                                 i > 0 && styles.rowLine,
@@ -262,13 +224,13 @@ export function TransactionList({
 
             {totalPages > 1 && (
                 <View style={styles.pagination}>
-                    <Button small variant="secondary" label="Previous" onPress={() => onPageChange(page - 1)} disabled={page === 0} />
+                    <Button small variant="secondary" label="Previous" onPress={() => setPage(page - 1)} disabled={page === 0} />
                     <Text style={styles.pageInfo}>Page {page + 1} of {totalPages}</Text>
-                    <Button small variant="secondary" label="Next" onPress={() => onPageChange(page + 1)} disabled={page === totalPages - 1} />
+                    <Button small variant="secondary" label="Next" onPress={() => setPage(page + 1)} disabled={page === totalPages - 1} />
                 </View>
             )}
 
-            <ImportModal visible={showImport} onClose={onCloseImport} onImported={onImported} />
+            <ImportModal visible={showImport} onClose={closeImport} onImported={imported} />
         </View>
     )
 }
@@ -325,3 +287,14 @@ const makeStyles = (C: Palette) => StyleSheet.create({
     pagination: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, paddingTop: 14 },
     pageInfo: { fontSize: 13, color: C.muted },
 })
+
+/** Spending categories to filter by: your budget's, plus any your transactions use. */
+function categoryChoices(budget: string[] = [], transactions: any[]): string[] {
+    const seen = new Map<string, string>()
+    for (const name of budget) if (name?.trim()) seen.set(name.trim().toLowerCase(), name.trim())
+    for (const t of transactions) {
+        const label = String(t.category_label ?? '').trim()
+        if (label && (t.type === 'expense' || t.type === 'reimbursement') && !seen.has(label.toLowerCase())) seen.set(label.toLowerCase(), label)
+    }
+    return [...seen.values()]
+}
