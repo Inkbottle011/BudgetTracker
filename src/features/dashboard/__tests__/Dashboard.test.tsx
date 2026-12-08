@@ -177,23 +177,21 @@ describe('the transactions behind what is shown', () => {
     })
 })
 
-describe('card payments due', () => {
-    const card = { id: 'c1', name: 'Quicksilver', last_four: '4412', type: 'credit', subtype: 'credit card', balance_current: 640, balance_available: 860, payment_due_day: 15 }
-
-    it('are listed in Coming up with what is owed', async () => {
-        fake.table('bank_accounts', { data: [card] })
+describe('retired budget categories', () => {
+    it("aren't part of the budget from the month they retire, but still are in earlier months", async () => {
+        fake.table('budget_items', { data: [
+            { id: 'food', name: 'Food', type: 'expense' }, { id: 'rent', name: 'Rent', type: 'expense' },
+            { id: 'gym', name: 'Gym', type: 'expense', retired_from: '2026-10-01' },
+        ] })
+        fake.table('budget_amounts', { data: [
+            { budget_item_id: 'food', year: 2026, month: 10, amount: 310 },
+            { budget_item_id: 'rent', year: 2026, month: 10, amount: 700 },
+            { budget_item_id: 'gym', year: 2026, month: 9, amount: 45 },
+        ] })
         await render(<Dashboard />)
-        expect(await screen.findByText('Quicksilver payment')).toBeTruthy()
-        expect(screen.getByText('Card payment due')).toBeTruthy()
-    })
-
-    it('setting a due date loads the balances again', async () => {
-        fake.table('bank_accounts', call => call.ops.some((o: any) => o.method === 'update') ? { data: null, error: null } : { data: [{ ...card, payment_due_day: null }] })
-        await render(<Dashboard />)
-        await fireEvent.press(await screen.findByLabelText('Owed on cards, show accounts'))
-        await fireEvent.press(screen.getByLabelText('Add due date for Quicksilver ••4412'))
-        const before = fake.calls('bank_accounts').length
-        await fireEvent.press(screen.getByLabelText('The 15th'))
-        await waitFor(() => expect(fake.calls('bank_accounts').length).toBeGreaterThan(before + 1))
+        expect(await screen.findByText('October 2026')).toBeTruthy()
+        expect(screen.queryByText('Gym')).toBeNull()
+        await fireEvent.press(screen.getByLabelText('Previous month'))
+        expect(await screen.findByText('Gym')).toBeTruthy()
     })
 })

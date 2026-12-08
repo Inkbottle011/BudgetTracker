@@ -28,6 +28,8 @@ export interface BudgetViewProps {
     getSectionTotal: (type: BudgetType) => number
     getNetByMonth: (month: number) => number
     getNetTotal: () => number
+    /** Whether an item is retired in a month of the year shown (those months can't be planned) */
+    isRetired?: (itemId: string, month: number) => boolean
 }
 
 /** Whole dollars for the grid: "$1,200", "-$270". */
@@ -106,6 +108,13 @@ function GridSection({ type, ...p }: BudgetViewProps & { type: BudgetType }) {
                         const isEditing = p.editingCell?.itemId === item.id && p.editingCell?.month === month
                         const amount = p.getAmount(item.id, month)
                         const where = `${item.name}, ${MONTHS[month - 1]}`
+                        if (p.isRetired?.(item.id, month)) {
+                            return (
+                                <View key={month} style={styles.colMonth} accessible accessibilityLabel={`${where}, retired`}>
+                                    <Text style={[styles.cellText, styles.cellEmpty]}>Retired</Text>
+                                </View>
+                            )
+                        }
                         if (isEditing) {
                             return (
                                 <View key={month} style={styles.colMonth}>
