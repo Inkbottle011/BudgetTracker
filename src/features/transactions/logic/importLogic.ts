@@ -1,3 +1,4 @@
+import { roundCents } from '../../../shared/money/format'
 import { supabase } from '../../../shared/supabase'
 import { fetchAllRows } from '../../../shared/fetchAllRows'
 import {
@@ -166,7 +167,7 @@ export function convertRows(
         }
 
         const transaction: NewTransaction = {
-            date, amount: Math.round((amount + Number.EPSILON) * 100) / 100, type,
+            date, amount: roundCents(amount), type,
             ...renameFor(description, renames), note: '', category_label: category, category_id: null,
         }
 

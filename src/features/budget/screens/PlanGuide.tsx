@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, Modal, ScrollView, StyleSheet } from 'react-native'
 import { useTheme, useStyles, Palette, tabular } from '../../../shared/theme/theme'
 import { Button, Field, Segmented, useIsWide } from '../../../shared/ui/ui'
-import { money } from '../../../shared/money/format'
+import { money, roundCents } from '../../../shared/money/format'
 import { parseAmount } from '../../../shared/money/entry'
 import { localToday } from '../../../shared/dates'
 import { useTransactionStore, loadAllTransactions } from '../../transactions/api'
@@ -66,7 +66,7 @@ export function PlanGuide({ year, items, amountFor, onClose, onSaved }: {
         fetchSubscriptions().then(subs => {
             if (!live) return
             const total = subs.filter(x => x.type === 'expense' && x.status === 'active').reduce((n, x) => n + monthlyAmount(x), 0)
-            setSubsMonthly(Math.round(total * 100) / 100)
+            setSubsMonthly(roundCents(total))
         }).catch(() => {})
         return () => { live = false }
     }, [])

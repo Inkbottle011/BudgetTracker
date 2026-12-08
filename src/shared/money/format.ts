@@ -13,5 +13,5 @@ export const money = (n: number | string) => formatMoney(Number(n))
 /** Whole dollars, for headline numbers and compact labels: "$1,235" */
 export const dollars = (n: number) => formatMoney(n, { cents: false })
 
-/** Rounded to the cent, so sums of amounts don't end in 0.30000000000000004. */
-export const roundCents = (n: number) => Math.round(n * 100) / 100
+/** Rounded to the cent (1.005 → 1.01), so sums of amounts don't end in 0.30000000000000004. */
+export const roundCents = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100

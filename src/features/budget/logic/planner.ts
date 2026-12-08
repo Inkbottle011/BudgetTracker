@@ -1,5 +1,6 @@
 // The questions behind "Plan with questions": turning answers like "$20 an hour, 25 hours a week" into
 // monthly budget amounts. Plain functions, so the maths is easy to test. Amounts are typed text, as in the form.
+import { roundCents } from '../../../shared/money/format'
 import { parseAmount } from '../../../shared/money/entry'
 import type { BudgetType } from './types'
 
@@ -44,7 +45,6 @@ export interface PlanItem { name: string; type: BudgetType; monthly: number }
 export const PAYCHECKS_PER_MONTH: Record<PayFrequency, number> = { weekly: 52 / 12, biweekly: 26 / 12, semimonthly: 2, monthly: 1 }
 const PER_MONTH: Record<Period, number> = { week: 52 / 12, month: 1, year: 1 / 12 }
 
-const cents = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
 const num = (s: string | undefined) => {
     const n = parseAmount(s ?? '')
     return n === null || !isFinite(n) ? 0 : Math.abs(n)
@@ -62,11 +62,11 @@ export function jobMonthly(job: Job): number {
     else gross = num(job.paycheck) * PAYCHECKS_PER_MONTH[job.paycheckFrequency ?? 'biweekly']
     const tax = num(job.taxPercent)
     const kept = tax > 0 && tax < 90 ? 1 - tax / 100 : 1
-    return cents(gross * kept)
+    return roundCents(gross * kept)
 }
 
 export function toMonthly(amount: string, period: Period): number {
-    return cents(num(amount) * PER_MONTH[period])
+    return roundCents(num(amount) * PER_MONTH[period])
 }
 
 /** Months from this month until a 'YYYY-MM' month: at least 1. */
@@ -79,10 +79,10 @@ export function monthsUntil(by: string, today: string): number {
 
 /** What to put toward a goal each month. `income` is your monthly take-home, for goals set as a percentage. */
 export function goalMonthly(goal: SavingGoal, today: string, income: number): number {
-    if (goal.kind === 'monthly') return cents(num(goal.monthly))
-    if (goal.kind === 'percent') return cents(income * Math.min(num(goal.percent), 100) / 100)
+    if (goal.kind === 'monthly') return roundCents(num(goal.monthly))
+    if (goal.kind === 'percent') return roundCents(income * Math.min(num(goal.percent), 100) / 100)
     const left = Math.max(0, num(goal.target) - num(goal.saved))
-    return cents(left / monthsUntil(goal.by ?? '', today))
+    return roundCents(left / monthsUntil(goal.by ?? '', today))
 }
 
 /** Average spent per month on a category over the last three full months (paybacks taken off). */
@@ -98,7 +98,7 @@ export function recentMonthlySpending(transactions: { date: string; amount: numb
         if (t.type === 'expense') total += Number(t.amount)
         else if (t.type === 'reimbursement') total -= Number(t.amount)
     }
-    return cents(Math.max(0, total) / 3)
+    return roundCents(Math.max(0, total) / 3)
 }
 
 /** Every answer as a monthly budget item. Blanks are left out; items with the same name are added together. */
@@ -108,8 +108,8 @@ export function buildPlan(a: PlanAnswers, today: string): PlanItem[] {
         const clean = name.trim()
         if (!clean || !(monthly > 0)) return
         const same = items.find(i => i.type === type && i.name.toLowerCase() === clean.toLowerCase())
-        if (same) same.monthly = cents(same.monthly + monthly)
-        else items.push({ name: clean, type, monthly: cents(monthly) })
+        if (same) same.monthly = roundCents(same.monthly + monthly)
+        else items.push({ name: clean, type, monthly: roundCents(monthly) })
     }
     a.jobs.forEach((j, i) => add(j.name.trim() || `Job ${i + 1}`, 'income', jobMonthly(j)))
     a.otherIncome.forEach(o => add(o.name, 'income', toMonthly(o.amount, o.period)))
@@ -121,9 +121,9 @@ export function buildPlan(a: PlanAnswers, today: string): PlanItem[] {
 }
 
 export function planTotals(items: PlanItem[]) {
-    const sum = (type: BudgetType) => cents(items.filter(i => i.type === type).reduce((s, i) => s + i.monthly, 0))
+    const sum = (type: BudgetType) => roundCents(items.filter(i => i.type === type).reduce((s, i) => s + i.monthly, 0))
     const income = sum('income'), spending = sum('expense'), saving = sum('savings'), investing = sum('investment')
-    return { income, spending, saving, investing, left: cents(income - spending - saving - investing) }
+    return { income, spending, saving, investing, left: roundCents(income - spending - saving - investing) }
 }
 
 /** Costs most people have, offered as one-tap rows in the guide. */
@@ -135,7 +135,7 @@ export const COMMON_COSTS = [
 export const STARTER_COSTS = ['Rent or mortgage', 'Utilities', 'Phone', 'Groceries', 'Gas and transport']
 export const EMERGENCY_FUND = 'Emergency fund'
 
-const asText = (n: number) => (n > 0 ? String(cents(n)) : '')
+const asText = (n: number) => (n > 0 ? String(roundCents(n)) : '')
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 /**

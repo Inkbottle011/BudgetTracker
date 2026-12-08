@@ -1,5 +1,6 @@
 // Finding transactions without a category and suggesting one, so they can be categorized a whole
 // place at a time ("TACOS TEXAS x3 -> Food") instead of one by one.
+import { roundCents } from '../../../shared/money/format'
 import { merchantKey, keywordCategory, placeGroups } from '../../../shared/money/entry'
 
 export interface UncategorizedGroup {
@@ -50,7 +51,7 @@ export function groupUncategorized(
         const spendingType = g.type === 'reimbursement' ? 'expense' : g.type
         let suggestion = learned && learned.type === spendingType ? learned.category : null
         if (!suggestion) suggestion = keywordCategory(name, choices)
-        return { key: g.key, name, type: g.type, ids: g.ids, count: g.ids.length, total: Math.round(g.total * 100) / 100, suggestion }
+        return { key: g.key, name, type: g.type, ids: g.ids, count: g.ids.length, total: roundCents(g.total), suggestion }
     }).sort((a, b) => b.total - a.total)
 }
 
@@ -94,10 +95,9 @@ export function groupForSplit(
         g.spent += t.type === 'expense' ? amount : -amount
         groups.set(key, g)
     }
-    const cents = (n: number) => Math.round(n * 100) / 100
     return [...groups.entries()].map(([key, g]) => {
         const name = [...g.names.entries()].sort((a, b) => b[1] - a[1])[0][0]
         const suggestion = keywordCategory(name, into) ?? keywordCategory(g.bank, into)
-        return { key, name, ids: g.ids, count: g.ids.length, total: cents(g.total), spent: cents(g.spent), suggestion }
+        return { key, name, ids: g.ids, count: g.ids.length, total: roundCents(g.total), spent: roundCents(g.spent), suggestion }
     }).sort((a, b) => b.total - a.total)
 }

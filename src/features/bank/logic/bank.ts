@@ -2,6 +2,7 @@
 // the app never sees or stores a bank token.
 import { supabase } from '../../../shared/supabase'
 import { addDays } from '../../../shared/dates'
+import { formatMoney } from '../../../shared/money/format'
 import { transactionsByIds } from '../../transactions/api'
 
 export interface LinkedBank {
@@ -29,10 +30,9 @@ export interface BankAccountRow {
 
 const toNumber = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v))
 
+/** "$812.40", or "—" when the bank didn't say. */
 export function formatBalance(n: number | null | undefined): string {
-    if (n === null || n === undefined || Number.isNaN(n)) return '—'
-    const s = Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    return `${n < 0 ? '-' : ''}$${s}`
+    return n === null || n === undefined || Number.isNaN(n) ? '—' : formatMoney(n)
 }
 
 /** Usage at or above this share of the limit is flagged (it starts to affect credit scores). */
@@ -51,10 +51,6 @@ export function updatedAgo(iso: string, now = new Date()): string {
     return describeStatus({ status: 'active', last_error: null, last_synced_at: iso }, now).replace('Synced', 'Updated')
 }
 
-/**
- * Where importing should start for a newly linked bank: the day after your latest transaction,
- * so nothing you already have is imported twice. With nothing recent, the last 30 days.
- */
 /** How far back a newly linked bank is asked to share transactions: January 1 of this year. */
 export function earliestStartDate(today: string): string {
     return `${today.slice(0, 4)}-01-01`
@@ -130,10 +126,7 @@ export async function fetchPossibleDuplicates(): Promise<PossibleDuplicate[]> {
     if (error) throw new Error(error.message)
     const reviews = data ?? []
     const ids = reviews.map((r: any) => r.existing_transaction_id).filter(Boolean)
-    let mine: any[] = []
-    if (ids.length) {
-        mine = await transactionsByIds(ids)
-    }
+    const mine: any[] = ids.length ? await transactionsByIds(ids) : []
     return reviews.map((r: any) => ({
         ...r,
         amount: Number(r.amount),
