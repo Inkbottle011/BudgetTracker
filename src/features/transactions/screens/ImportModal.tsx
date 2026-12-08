@@ -3,7 +3,8 @@ import { View, Text, StyleSheet, Modal, ScrollView, ActivityIndicator } from 're
 import { Button, Chip, useIsWide } from '../../../shared/ui/ui'
 import { useTheme, useStyles, Palette, tabular } from '../../../shared/theme/theme'
 import { todayString } from '../../../shared/money/entry'
-import { displayDate, amountText } from '../logic/listLogic'
+import { amountText } from '../logic/listLogic'
+import { shortDate } from '../../../shared/dates'
 import * as DocumentPicker from 'expo-document-picker'
 import Papa from 'papaparse'
 import { supabase } from '../../../shared/supabase'
@@ -225,7 +226,7 @@ export function ImportModal({ visible, onClose, onImported }: Props) {
                                             const shown = amountText(r.transaction)
                                             return (
                                                 <View key={i} style={styles.reviewRow}>
-                                                    <Text style={[styles.reviewDate, tabular]}>{displayDate(r.transaction.date, today)}</Text>
+                                                    <Text style={[styles.reviewDate, tabular]}>{shortDate(r.transaction.date, today)}</Text>
                                                     <View style={{ flex: 1, minWidth: 0 }}>
                                                         <Text style={styles.reviewDesc} numberOfLines={2}>{r.transaction.name || 'No description'}</Text>
                                                         <Text style={styles.reviewMeta} numberOfLines={1}>{[r.transaction.type, r.transaction.category_label].filter(Boolean).join(' · ')}</Text>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Modal } from 'react-native'
-import { useSubscriptions, emptyDraft, draftFrom, draftFromSuggestion, shortDate, SubscriptionDraft } from '../logic/useSubscriptions'
+import { useSubscriptions, emptyDraft, draftFrom, draftFromSuggestion, SubscriptionDraft } from '../logic/useSubscriptions'
+import { shortDate } from '../../../shared/dates'
 import type { RecurringSuggestion, PriceChange } from '../logic/detect'
 import { SubscriptionForm } from './SubscriptionForm'
 import { Subscription, FREQUENCY_SHORT, FREQUENCY_LABELS, nextCharge, localToday } from '../logic/subscriptions'

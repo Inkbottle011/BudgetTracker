@@ -1,18 +1,19 @@
-import { filterTransactions, sortTransactions, toCSV, displayDate, amountText } from '../logic/listLogic'
+import { filterTransactions, sortTransactions, toCSV, amountText } from '../logic/listLogic'
+import { shortDate } from '../../../shared/dates'
 
 const tx = (id: string, date: string, type: string, amount: number, extra: any = {}) =>
     ({ id, date, type, amount, name: '', note: '', category_label: '', ...extra }) as any
 
-describe('displayDate', () => {
+describe('shortDate', () => {
     it('reads like "Oct 6", adding the year only when it is not this year', () => {
-        expect(displayDate('2026-10-06', '2026-10-12')).toBe('Oct 6')
-        expect(displayDate('2026-01-31', '2026-10-12')).toBe('Jan 31')
-        expect(displayDate('2025-12-24', '2026-10-12')).toBe('Dec 24, 2025')
+        expect(shortDate('2026-10-06', '2026-10-12')).toBe('Oct 6')
+        expect(shortDate('2026-01-31', '2026-10-12')).toBe('Jan 31')
+        expect(shortDate('2025-12-24', '2026-10-12')).toBe('Dec 24, 2025')
     })
 
     it('copes with timestamps and leaves unreadable dates alone', () => {
-        expect(displayDate('2026-03-05T23:30:00Z', '2026-10-12')).toBe('Mar 5')
-        expect(displayDate('soon', '2026-10-12')).toBe('soon')
+        expect(shortDate('2026-03-05T23:30:00Z', '2026-10-12')).toBe('Mar 5')
+        expect(shortDate('soon', '2026-10-12')).toBe('soon')
     })
 })
 

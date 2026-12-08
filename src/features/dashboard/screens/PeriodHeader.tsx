@@ -1,4 +1,4 @@
-import { useTheme, useStyles, Palette } from '../../../shared/theme/theme'
+import { useStyles, Palette } from '../../../shared/theme/theme'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 
 import { Period } from '../logic/summary'
@@ -18,7 +18,6 @@ interface Props {
 
 /** The one period picker: everything on the dashboard follows it. */
 export function PeriodHeader({ title, view, onPrev, onNext, onView, onToday }: Props) {
-    const { c: C } = useTheme()
     const styles = useStyles(makeStyles)
     return (
         <View style={styles.row}>

@@ -96,11 +96,6 @@ export function monthlyAmount(sub: Subscription): number {
     return Number(sub.amount) * PER_MONTH[sub.frequency]
 }
 
-export function formatDate(date: string): string {
-    const [y, m, d] = date.split('-').map(Number)
-    return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
-}
-
 /** Upcoming charges in the next `days` days, across all subscriptions, soonest first. */
 export function upcomingCharges(subs: Subscription[], days = 30) {
     const today = localToday()

@@ -4,7 +4,8 @@ import { useTheme, useStyles, Palette, tabular } from '../../../shared/theme/the
 import { todayString } from '../../../shared/money/entry'
 import { formatMoney } from '../../../shared/money/format'
 import { TRANSACTION_TYPES } from '../logic/types'
-import { listSummary, displayDate, amountText, describeFilters, DATE_PRESETS, DatePreset, UNCATEGORIZED } from '../logic/listLogic'
+import { shortDate } from '../../../shared/dates'
+import { listSummary, amountText, describeFilters, DATE_PRESETS, DatePreset, UNCATEGORIZED } from '../logic/listLogic'
 import { ImportModal } from './ImportModal'
 import { Private } from '../../../shared/ui/Private'
 
@@ -209,7 +210,7 @@ export function TransactionList({
                     const isSelected = selected.has(t.id)
                     const amount = amountText(t)
                     const name = t.name || t.note || 'Transaction'
-                    const date = displayDate(t.date, today)
+                    const date = shortDate(t.date, today)
                     const sub = wide
                         ? [t.category_label, t.note && t.note !== name ? t.note : null, t.subscription_id ? 'From a subscription' : null]
                         : [t.category_label, date]

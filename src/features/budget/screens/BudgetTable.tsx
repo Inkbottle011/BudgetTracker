@@ -4,7 +4,7 @@ import { ReactNode } from 'react'
 import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
 import { useTheme, useStyles, Palette, typeColors, tabular } from '../../../shared/theme/theme'
 import { Button, Section } from '../../../shared/ui/ui'
-import { formatMoney } from '../../../shared/money/format'
+import { dollars } from '../../../shared/money/format'
 import { BudgetItem, BudgetType, MONTHS, SECTIONS, SECTION_LABELS, fillLabel } from '../logic/types'
 import { Private } from '../../../shared/ui/Private'
 
@@ -31,7 +31,6 @@ export interface BudgetViewProps {
 }
 
 /** Whole dollars for the grid: "$1,200", "-$270". */
-export const dollars = (n: number) => formatMoney(n, { cents: false })
 
 const MONTH_NUMBERS = Array.from({ length: 12 }, (_, i) => i + 1)
 

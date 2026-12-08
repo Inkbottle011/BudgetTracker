@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { View, Text, StyleSheet, TouchableOpacity, Pressable } from 'react-native'
 import { monthlyTrend, trendMonths } from '../logic/calculations'
 import { useTheme, useStyles, Palette } from '../../../shared/theme/theme'
+import { Private } from '../../../shared/ui/Private'
+import { money } from '../../../shared/money/format'
 
 interface Props {
     transactions: any[]
@@ -80,11 +82,6 @@ export function MonthlyTrend({ transactions, selectedYear }: Props) {
         </View>
     )
 }
-
-import React from 'react'
-import { Private } from '../../../shared/ui/Private'
-
-const money = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 const makeStyles = (C: Palette) => StyleSheet.create({
     container: { backgroundColor: C.surface, borderRadius: 14, padding: 20, marginBottom: 16, borderWidth: 1, borderColor: C.line },

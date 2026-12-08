@@ -8,12 +8,12 @@ import { BankAccountRow, loadAccountBalances, loadPendingCharges, PendingCharge 
 import { todayString } from '../../../shared/money/entry'
 import { Subscription, fetchSubscriptions, upcomingCharges, fetchDismissed, findRecurringCharges } from '../../subscriptions/api'
 import { attributeReimbursements } from './calculations'
+import { MONTH_NAMES } from '../../../shared/dates'
 import {
     Period, periodRange, shiftAnchor, periodTitle, periodElapsed, daysLeftAfterToday,
     periodSummary, budgetRows, goalRows, accountsSummary, inRange,
 } from './summary'
 
-const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 export function useDashboardLogic() {
     const { transactions, setTransactions } = useTransactionStore()

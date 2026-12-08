@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native'
 import { Section, Button } from '../../../shared/ui/ui'
 import { useTheme, useStyles, Palette, tabular } from '../../../shared/theme/theme'
-import { formatMoney } from '../../../shared/money/format'
+import { money } from '../../../shared/money/format'
 import { supabase } from '../../../shared/supabase'
 import { buildCategoryGuesser } from '../../../shared/money/entry'
 import { groupUncategorized, categoriesFor, UncategorizedGroup } from '../logic/categorize'
@@ -18,7 +18,6 @@ interface Props {
 }
 
 const SHOWN = 15
-const money = (n: number) => formatMoney(n)
 const TYPES = ['income', 'expense', 'savings', 'investment']
 
 /**

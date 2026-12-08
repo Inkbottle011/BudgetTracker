@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { View, Text, TouchableOpacity, Modal, ScrollView, StyleSheet } from 'react-native'
 import { useTheme, useStyles, Palette, tabular } from '../../../shared/theme/theme'
 import { Button, Field, useIsWide } from '../../../shared/ui/ui'
-import { formatMoney } from '../../../shared/money/format'
+import { formatMoney, dollars } from '../../../shared/money/format'
 import { parseAmount, keywordCategory } from '../../../shared/money/entry'
 import { useTransactionStore, loadAllTransactions, groupForSplit, recategorize } from '../../transactions/api'
 import { moveSubscriptionsOutOf, moveSubscriptionsBack } from '../../subscriptions/api'
@@ -12,7 +12,6 @@ import { splitBudgetItem, undoSplit } from '../logic/data'
 import { BudgetItem } from '../logic/types'
 import { Private } from '../../../shared/ui/Private'
 
-const dollars = (n: number) => formatMoney(n, { cents: false })
 
 /** Good starting names for a few common splits. */
 function suggestedNames(name: string): [string, string] {

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, Modal, ScrollView, StyleSheet } from 'react-native'
 import { useTheme, useStyles, Palette, tabular } from '../../../shared/theme/theme'
 import { Button, Field, Segmented, useIsWide } from '../../../shared/ui/ui'
-import { formatMoney } from '../../../shared/money/format'
+import { money } from '../../../shared/money/format'
 import { parseAmount } from '../../../shared/money/entry'
 import { localToday } from '../../../shared/dates'
 import { useTransactionStore, loadAllTransactions } from '../../transactions/api'
@@ -25,7 +25,6 @@ const STEP_INTROS = [
     'What are you saving toward? Pick a target and a date and we\'ll work out how much to put away.',
     "Here's your plan, a month at a time. Change any amount before adding it. Anything else in your budget stays as it is.",
 ]
-const money = (n: number) => formatMoney(n)
 const blankJob = (): Job => ({ name: '', payType: 'hourly', hourlyRate: '', hoursPerWeek: '', taxPercent: '' })
 const PAY_TYPES: { value: PayType; label: string }[] = [{ value: 'hourly', label: 'Hourly' }, { value: 'salary', label: 'Salary' }, { value: 'paycheck', label: 'Per paycheck' }]
 const FREQUENCIES: { value: PayFrequency; label: string }[] = [

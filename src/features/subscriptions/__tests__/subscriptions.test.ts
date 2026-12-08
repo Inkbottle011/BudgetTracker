@@ -1,6 +1,6 @@
 import {
     Subscription, occurrence, addDays, toDateString, localToday, isValidDate, hasEnded, chargesBetween,
-    nextCharge, monthlyAmount, upcomingCharges, formatDate, syncSubscriptionCharges, fetchSubscriptions,
+    nextCharge, monthlyAmount, upcomingCharges, syncSubscriptionCharges, fetchSubscriptions,
 } from '../logic/subscriptions'
 import { supabase } from '../../../shared/supabase'
 
@@ -71,10 +71,6 @@ describe('date helpers', () => {
         expect(isValidDate('2026-13-01')).toBe(false)
         expect(isValidDate('10/05/2026')).toBe(false)
         expect(isValidDate('')).toBe(false)
-    })
-
-    it('formatDate shows a readable date for the same day', () => {
-        expect(formatDate('2026-10-05')).toMatch(/Oct.*5.*2026/)
     })
 })
 

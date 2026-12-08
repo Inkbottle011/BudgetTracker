@@ -5,7 +5,8 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-nativ
 import { useTheme, useStyles, Palette, tabular } from '../../../shared/theme/theme'
 import { Button, Section, EmptyState, useIsWide } from '../../../shared/ui/ui'
 import { BudgetType, MONTHS, MONTH_NAMES, SECTIONS, SECTION_LABELS } from '../logic/types'
-import { BudgetViewProps, SectionHeading, AddItemRow, DeleteButton, dollars } from './BudgetTable'
+import { BudgetViewProps, SectionHeading, AddItemRow, DeleteButton } from './BudgetTable'
+import { dollars } from '../../../shared/money/format'
 import { Private } from '../../../shared/ui/Private'
 
 interface Props extends BudgetViewProps {

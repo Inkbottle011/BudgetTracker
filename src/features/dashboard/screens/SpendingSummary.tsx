@@ -1,6 +1,6 @@
-import { useTheme, useStyles, Palette } from '../../../shared/theme/theme'
+import { useStyles, Palette, tabular } from '../../../shared/theme/theme'
 import { View, Text, StyleSheet } from 'react-native'
-import { tabular, money, dollars } from '../logic/display'
+import { money, dollars } from '../../../shared/money/format'
 import { Private } from '../../../shared/ui/Private'
 
 interface Props {
@@ -21,7 +21,6 @@ interface Props {
  * you'd be if you spent evenly, plus what came in, what you saved and what's left.
  */
 export function SpendingSummary({ heading, spent, planned, elapsed, income, saved, left, remainingDays, wide, pending = 0 }: Props) {
-    const { c: C } = useTheme()
     const styles = useStyles(makeStyles)
     const hasPlan = planned > 0
     const share = hasPlan ? spent / planned : 0

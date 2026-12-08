@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react'
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native'
 import { useFocusEffect } from '@react-navigation/native'
-import { supabase } from '../../../shared/supabase'
 import {
     fetchLinkedBanks, callBank, describeStatus, suggestedStartDate, earliestStartDate, accountLabel, LinkedBank,
     fetchPossibleDuplicates, resolvePossibleDuplicate, reviewNote, PossibleDuplicate, DuplicateChoice, linkMethods,

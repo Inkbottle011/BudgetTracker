@@ -1,5 +1,6 @@
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native'
-import { formatBalance, shortDate, PossibleDuplicate, DuplicateChoice } from '../logic/bank'
+import { formatBalance, PossibleDuplicate, DuplicateChoice } from '../logic/bank'
+import { shortDate } from '../../../shared/dates'
 import { useTheme, useStyles, Palette, tabular } from '../../../shared/theme/theme'
 import { Button } from '../../../shared/ui/ui'
 

@@ -1,8 +1,8 @@
-import { useTheme, useStyles, Palette } from '../../../shared/theme/theme'
+import { useTheme, useStyles, Palette, tabular } from '../../../shared/theme/theme'
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
-import { shortDate } from '../../bank/api'
+import { shortDate } from '../../../shared/dates'
 import { activityDirection } from '../logic/summary'
-import { tabular, money } from '../logic/display'
+import { money } from '../../../shared/money/format'
 import { Private } from '../../../shared/ui/Private'
 
 interface Item { id: string; name?: string | null; category_label?: string | null; date: string; type: string; amount: number | string; sub?: string }

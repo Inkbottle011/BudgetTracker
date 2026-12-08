@@ -1,5 +1,6 @@
 // Split expenses: who owes you, and which incoming money could be their payback.
 import { parseAmount } from '../../../shared/money/entry'
+import { roundCents } from '../../../shared/money/format'
 
 export interface SplitShare {
     id: string
@@ -19,7 +20,6 @@ interface Tx {
     reimburses_id?: string | null
 }
 
-const round = (n: number) => Math.round(n * 100) / 100
 
 export interface OwedExpense<T extends Tx> {
     expense: T
@@ -36,7 +36,7 @@ export function owedToYou<T extends Tx>(shares: SplitShare[], transactions: T[])
     for (const s of unpaid) {
         const g = groups.get(s.expense_id) ?? { expense: byId.get(s.expense_id)!, unpaid: [], outstanding: 0 }
         g.unpaid.push(s)
-        g.outstanding = round(g.outstanding + Number(s.amount))
+        g.outstanding = roundCents(g.outstanding + Number(s.amount))
         groups.set(s.expense_id, g)
     }
 
@@ -44,12 +44,12 @@ export function owedToYou<T extends Tx>(shares: SplitShare[], transactions: T[])
     for (const s of unpaid) {
         const key = s.person.trim().toLowerCase()
         const p = people.get(key) ?? { person: s.person.trim(), amount: 0 }
-        p.amount = round(p.amount + Number(s.amount))
+        p.amount = roundCents(p.amount + Number(s.amount))
         people.set(key, p)
     }
 
     return {
-        total: round(unpaid.reduce((sum, s) => sum + Number(s.amount), 0)),
+        total: roundCents(unpaid.reduce((sum, s) => sum + Number(s.amount), 0)),
         expenses: [...groups.values()].sort((a, b) => b.expense.date.localeCompare(a.expense.date)),
         byPerson: [...people.values()].sort((a, b) => b.amount - a.amount),
     }
@@ -57,7 +57,7 @@ export function owedToYou<T extends Tx>(shares: SplitShare[], transactions: T[])
 
 /** What others owe in total, from the split rows being typed in the form. */
 export function totalShares(rows: { person: string; amount: string }[]): number {
-    return round(rows.reduce((sum, r) => sum + Math.abs(parseAmount(r.amount) ?? 0), 0))
+    return roundCents(rows.reduce((sum, r) => sum + Math.abs(parseAmount(r.amount) ?? 0), 0))
 }
 
 /**

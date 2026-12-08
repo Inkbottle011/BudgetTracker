@@ -1,5 +1,6 @@
 // Transactions list: search/filter, sort, CSV export and how dates and amounts read, as plain functions.
-import { formatMoney } from '../../../shared/money/format'
+import { formatMoney, roundCents } from '../../../shared/money/format'
+import { shortDate } from '../../../shared/dates'
 import { activityDirection } from '../../../shared/money/direction'
 
 interface Tx {
@@ -48,9 +49,9 @@ export function describeFilters(f: { type: string | null; category?: string | nu
     const parts: string[] = []
     if (f.category) parts.push(f.category === UNCATEGORIZED ? 'Uncategorized' : f.category)
     if (f.type) parts.push(f.type)
-    if (f.from && f.to) parts.push(`${displayDate(f.from, today)} – ${displayDate(f.to, today)}`)
-    else if (f.from) parts.push(`from ${displayDate(f.from, today)}`)
-    else if (f.to) parts.push(`until ${displayDate(f.to, today)}`)
+    if (f.from && f.to) parts.push(`${shortDate(f.from, today)} – ${shortDate(f.to, today)}`)
+    else if (f.from) parts.push(`from ${shortDate(f.from, today)}`)
+    else if (f.to) parts.push(`until ${shortDate(f.to, today)}`)
     return parts.join(' · ')
 }
 
@@ -96,20 +97,9 @@ export function toCSV(rows: Tx[]): string {
 /** Totals for the rows on screen: income, spending net of paybacks, and the difference. */
 export function listSummary(rows: Tx[]): { income: number; spent: number; net: number } {
     const sum = (type: string) => rows.filter(t => t.type === type).reduce((s, t) => s + Number(t.amount), 0)
-    const round = (n: number) => Math.round(n * 100) / 100
     const income = sum('income')
     const spent = sum('expense') - sum('reimbursement')
-    return { income: round(income), spent: round(spent), net: round(income - spent) }
-}
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-/** "Oct 6", or "Dec 24, 2025" when it isn't this year. `today` is 'YYYY-MM-DD'. */
-export function displayDate(date: string, today: string): string {
-    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(date))
-    if (!m || +m[2] < 1 || +m[2] > 12) return String(date)
-    const short = `${MONTHS[+m[2] - 1]} ${+m[3]}`
-    return m[1] === today.slice(0, 4) ? short : `${short}, ${m[1]}`
+    return { income: roundCents(income), spent: roundCents(spent), net: roundCents(income - spent) }
 }
 
 /** How an amount reads: "+$20.00" for money in, "-$5.00" for money out, "$100.00" for a transfer. */

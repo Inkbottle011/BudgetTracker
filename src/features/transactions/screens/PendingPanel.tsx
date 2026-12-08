@@ -2,7 +2,8 @@
 // your totals) once the bank posts them, so they can't be edited here.
 import { useEffect, useState } from 'react'
 import { View, Text, StyleSheet } from 'react-native'
-import { loadPendingCharges, shortDate, type PendingCharge } from '../../bank/api'
+import { loadPendingCharges, type PendingCharge } from '../../bank/api'
+import { shortDate } from '../../../shared/dates'
 import { useTheme, useStyles, Palette, tabular } from '../../../shared/theme/theme'
 import { Section } from '../../../shared/ui/ui'
 import { formatMoney } from '../../../shared/money/format'

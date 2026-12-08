@@ -1,13 +1,14 @@
 // Numbers for the dashboard, all for one period (a month or a year).
 import { isSavingsAccount, BankAccountRow, PendingCharge } from '../../bank/api'
 import { sumByType, netSpent, netSaved, actualAmount } from './calculations'
+import { MONTH_NAMES } from '../../../shared/dates'
+import { roundCents } from '../../../shared/money/format'
 
 export type Period = 'day' | 'week' | 'month' | 'year'
 /** Dates as 'YYYY-MM-DD'; start is included, end is not. */
 export interface Range { start: string; end: string }
 interface Tx { date: string; type: string; amount: number | string; category_label?: string | null }
 
-const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const DAY = 86_400_000
 
 // Date math on the calendar date itself (UTC), so time zones never shift a day
@@ -16,7 +17,6 @@ const fromUTC = (ms: number) => new Date(ms).toISOString().slice(0, 10)
 const addDaysTo = (d: string, n: number) => fromUTC(toUTC(d) + n * DAY)
 const daysBetween = (a: string, b: string) => Math.round((toUTC(b) - toUTC(a)) / DAY)
 const daysInMonth = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate()
-const round = (n: number) => Math.round(n * 100) / 100
 
 /** The day, week (Monday to Sunday), month or year that `anchor` falls in. */
 export function periodRange(view: Period, anchor: string): Range {
@@ -78,7 +78,7 @@ export function plannedForRange(amounts: { budget_item_id: string; month: number
         total += amount * (days / daysInMonth(y, m))
         day = until
     }
-    return round(total)
+    return roundCents(total)
 }
 
 /** How much of the range has gone by on `today`, counting today: 0 before it starts, 1 once it's over. */
@@ -97,10 +97,10 @@ export function daysLeftAfterToday(r: Range, today: string): number | null {
 /** Earned, spent (net of paybacks), saved (net of withdrawals), and what's left of what you earned. */
 export function periodSummary(list: Tx[], r: Range) {
     const inside = list.filter(t => inRange(t.date, r))
-    const income = round(sumByType(inside as any, 'income'))
-    const spent = round(netSpent(inside as any))
-    const saved = round(netSaved(inside as any))
-    return { income, spent, saved, left: round(income - spent) }
+    const income = roundCents(sumByType(inside as any, 'income'))
+    const spent = roundCents(netSpent(inside as any))
+    const saved = roundCents(netSaved(inside as any))
+    return { income, spent, saved, left: roundCents(income - spent) }
 }
 
 export interface BudgetRow { name: string; planned: number; spent: number; left: number }
@@ -114,21 +114,21 @@ export function budgetRows(items: { id: string; name: string; type: string }[], 
     const spending = items.filter(i => i.type === 'expense')
     const rows: BudgetRow[] = spending.map(i => {
         const planned = plannedForRange(amounts, i.id, r)
-        const spent = round(actualAmount(periodList as any, i.name, 'expense'))
-        return { name: i.name, planned, spent, left: round(planned - spent) }
+        const spent = roundCents(actualAmount(periodList as any, i.name, 'expense'))
+        return { name: i.name, planned, spent, left: roundCents(planned - spent) }
     })
     const known = new Set(spending.map(i => i.name))
     const others = new Set(periodList.filter(t => (t.type === 'expense' || t.type === 'reimbursement') && t.category_label && !known.has(t.category_label))
         .map(t => String(t.category_label)))
     for (const name of others) {
-        const spent = round(actualAmount(periodList as any, name, 'expense'))
-        if (spent > 0) rows.push({ name, planned: 0, spent, left: round(-spent) })
+        const spent = roundCents(actualAmount(periodList as any, name, 'expense'))
+        if (spent > 0) rows.push({ name, planned: 0, spent, left: roundCents(-spent) })
     }
     const over = (r: BudgetRow) => r.planned > 0 && r.spent > r.planned
     rows.sort((a, b) => Number(over(b)) - Number(over(a)) || (over(a) ? a.left - b.left : b.spent - a.spent))
 
-    const uncategorized = round(netSpent(periodList.filter(t => !(t.category_label ?? '').trim()) as any))
-    const totalPlanned = round(rows.reduce((s, r) => s + r.planned, 0))
+    const uncategorized = roundCents(netSpent(periodList.filter(t => !(t.category_label ?? '').trim()) as any))
+    const totalPlanned = roundCents(rows.reduce((s, r) => s + r.planned, 0))
     return { rows, uncategorized, totalPlanned }
 }
 
@@ -139,7 +139,7 @@ export function goalRows(items: { id: string; name: string; type: string }[], am
         name: i.name,
         type: i.type,
         planned: plannedForRange(amounts, i.id, r),
-        actual: round(actualAmount(periodList as any, i.name, i.type)),
+        actual: roundCents(actualAmount(periodList as any, i.name, i.type)),
     }))
 }
 
@@ -164,15 +164,15 @@ export function accountsSummary(accounts: BankAccountRow[], pending: PendingChar
     const group = (list: BankAccountRow[], isCard = false): AccountGroup => {
         const rows = list.map(a => {
             const reported = a.balance_current === null || a.balance_current === undefined ? null : Number(a.balance_current)
-            const processing = !isCard ? 0 : round(pending
+            const processing = !isCard ? 0 : roundCents(pending
                 .filter(p => p.money_in && p.bank_account_id === a.id)
                 .reduce((s, p) => s + Number(p.amount), 0))
-            const balance = reported === null ? null : processing > 0 ? Math.max(0, round(reported - processing)) : reported
+            const balance = reported === null ? null : processing > 0 ? Math.max(0, roundCents(reported - processing)) : reported
             return { ...a, balance, processing, reported }
         })
         return {
-            total: round(rows.reduce((s, a) => s + (a.balance ?? 0), 0)),
-            processing: round(rows.reduce((s, a) => s + a.processing, 0)),
+            total: roundCents(rows.reduce((s, a) => s + (a.balance ?? 0), 0)),
+            processing: roundCents(rows.reduce((s, a) => s + a.processing, 0)),
             accounts: rows,
         }
     }

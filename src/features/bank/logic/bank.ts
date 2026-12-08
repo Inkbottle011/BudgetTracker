@@ -38,21 +38,6 @@ export function formatBalance(n: number | null | undefined): string {
 /** Usage at or above this share of the limit is flagged (it starts to affect credit scores). */
 export const HIGH_CARD_USAGE = 30
 
-/** Linked credit cards: what's owed, credit left, and share of the limit used, plus totals. */
-export function cardSummary(accounts: BankAccountRow[]) {
-    const usedPercent = (owed: number | null, available: number | null) =>
-        owed === null || available === null || owed + available <= 0 ? null : Math.round((owed / (owed + available)) * 100)
-    const cards = accounts.filter(a => a.type === 'credit').map(a => {
-        const owed = toNumber(a.balance_current), available = toNumber(a.balance_available)
-        return { ...a, owed, available, usedPercent: usedPercent(owed, available) }
-    })
-    const known = cards.filter(c => c.owed !== null)
-    const round = (n: number) => Math.round(n * 100) / 100
-    const totalOwed = round(known.reduce((s, c) => s + (c.owed ?? 0), 0))
-    const totalAvailable = round(known.reduce((s, c) => s + (c.available ?? 0), 0))
-    return { cards, totalOwed, totalAvailable, usedPercent: known.length ? usedPercent(totalOwed, totalAvailable) : null }
-}
-
 /** One line for an account in Settings, e.g. "Sapphire ••9876 · $812.40 owed". */
 export function accountLabel(a: BankAccountRow): string {
     const base = `${a.name ?? 'Account'}${a.last_four ? ` ••${a.last_four}` : ''}`
@@ -159,11 +144,6 @@ export async function fetchPossibleDuplicates(): Promise<PossibleDuplicate[]> {
 export async function resolvePossibleDuplicate(id: string, choice: DuplicateChoice) {
     const { error } = await supabase.rpc('resolve_possible_duplicate', { p_id: id, p_choice: choice })
     if (error) throw new Error(error.message)
-}
-
-/** "Oct 1" */
-export function shortDate(date: string): string {
-    return new Date(`${String(date).slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
 /** Added to the message after linking or syncing, when some transactions need a look. */

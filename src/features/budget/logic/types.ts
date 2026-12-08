@@ -1,3 +1,6 @@
+import { MONTHS, MONTH_NAMES } from '../../../shared/dates'
+export { MONTHS, MONTH_NAMES }
+
 export type BudgetType = 'income' | 'expense' | 'savings' | 'investment'
 
 export interface BudgetItem {
@@ -19,13 +22,6 @@ export interface BudgetAmount {
     year: number
     amount: number
 }
-
-export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-export const MONTH_NAMES = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-]
 
 export const SECTIONS: BudgetType[] = ['income', 'expense', 'savings', 'investment']
 

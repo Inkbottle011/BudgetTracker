@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect, useMemo, RefObject } from 'react'
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, TextInputProps } from 'react-native'
+import { useState, useRef, useEffect, useMemo } from 'react'
+import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet } from 'react-native'
 import { DateField } from '../../../shared/ui/DateField'
 import { Section, Button, Field, Chip } from '../../../shared/ui/ui'
 import { useTheme, useStyles, Palette, tabular } from '../../../shared/theme/theme'

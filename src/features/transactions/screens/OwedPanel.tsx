@@ -3,8 +3,8 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { Button } from '../../../shared/ui/ui'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { useStyles, Palette, tabular } from '../../../shared/theme/theme'
-import { formatMoney } from '../../../shared/money/format'
-import { displayDate } from '../logic/listLogic'
+import { money } from '../../../shared/money/format'
+import { shortDate } from '../../../shared/dates'
 import { supabase } from '../../../shared/supabase'
 import { todayString } from '../../../shared/money/entry'
 import { owedToYou, matchingPayments, SplitShare } from '../logic/splits'
@@ -17,7 +17,6 @@ interface Props {
     onChanged: () => void
 }
 
-const money = (n: number | string) => formatMoney(Number(n))
 
 /** "Owed to you": who still has to pay you back for split expenses, and recording when they do. */
 export function OwedPanel({ transactions, onChanged }: Props) {
@@ -124,7 +123,7 @@ export function OwedPanel({ transactions, onChanged }: Props) {
                     {owed.expenses.map(({ expense, unpaid, outstanding }) => (
                         <View key={expense.id} style={styles.expense}>
                             <Text style={styles.expenseTitle}>
-                                {expense.name || 'Expense'} · {displayDate(expense.date, today)} · <Private kind="transactions">{money(expense.amount)}</Private>
+                                {expense.name || 'Expense'} · {shortDate(expense.date, today)} · <Private kind="transactions">{money(expense.amount)}</Private>
                             </Text>
                             <Text style={styles.muted}><Private kind="transactions">{money(outstanding)}</Private> still owed</Text>
                             {unpaid.map(share => {
@@ -160,7 +159,7 @@ export function OwedPanel({ transactions, onChanged }: Props) {
                                                 disabled={busy}
                                             >
                                                 <Text style={styles.match}>
-                                                    Already in your transactions? Use "{m.name || 'payment'}" from {displayDate(m.date, today)}
+                                                    Already in your transactions? Use "{m.name || 'payment'}" from {shortDate(m.date, today)}
                                                 </Text>
                                             </TouchableOpacity>
                                         ))}

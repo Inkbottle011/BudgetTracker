@@ -1,7 +1,7 @@
-import { useTheme, useStyles, Palette } from '../../../shared/theme/theme'
+import { useTheme, useStyles, Palette, tabular } from '../../../shared/theme/theme'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { BudgetRow, budgetTone } from '../logic/summary'
-import { tabular, money } from '../logic/display'
+import { money } from '../../../shared/money/format'
 import { Private } from '../../../shared/ui/Private'
 
 interface Props {
