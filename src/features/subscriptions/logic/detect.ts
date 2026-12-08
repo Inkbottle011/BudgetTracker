@@ -200,3 +200,38 @@ export function findPriceChanges(subscriptions: Subscription[], transactions: Tx
     }
     return changes
 }
+
+export interface ChargedWhilePaused {
+    subscription: Subscription
+    /** The bank charges after it was paused, oldest first */
+    charges: Tx[]
+    total: number
+    latestDate: string
+}
+
+/**
+ * Paused subscriptions the bank charged for anyway, after the day you paused them: the company may
+ * still be billing you. Charges you already said to keep paused about aren't pointed out again.
+ */
+export function findChargesWhilePaused(subscriptions: Subscription[], transactions: Tx[]): ChargedWhilePaused[] {
+    const found: ChargedWhilePaused[] = []
+    for (const s of subscriptions) {
+        if (s.status !== 'paused' || s.type !== 'expense' || !s.paused_at) continue
+        const since = [s.paused_at, s.paused_charges_seen_until ?? ''].sort().at(-1)!.slice(0, 10)
+        const key = recurringKey(s.name)
+        const charges = transactions
+            .filter(t => isBankCharge(t) && t.date.slice(0, 10) > since)
+            .filter(t => keysOf(t).some(k => sharesWord(k, key)))
+            // a loose name match, so only charges near the saved price (not other shopping at the same company)
+            .filter(t => Math.abs(Number(t.amount) - Number(s.amount)) <= Number(s.amount) * 0.5)
+            .sort((a, b) => a.date.localeCompare(b.date))
+        if (!charges.length) continue
+        found.push({
+            subscription: s,
+            charges,
+            total: Math.round(charges.reduce((sum, t) => sum + Number(t.amount), 0) * 100) / 100,
+            latestDate: charges.at(-1)!.date.slice(0, 10),
+        })
+    }
+    return found
+}

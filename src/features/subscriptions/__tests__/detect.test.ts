@@ -1,4 +1,4 @@
-import { findRecurringCharges, findPriceChanges, recurringKey } from '../logic/detect'
+import { findRecurringCharges, findPriceChanges, recurringKey, findChargesWhilePaused } from '../logic/detect'
 import type { Subscription } from '../logic/subscriptions'
 
 const TODAY = '2026-10-21'
@@ -186,5 +186,52 @@ describe('spotting subscriptions sooner', () => {
     it('still respects your subscriptions and dismissals', () => {
         expect(findRecurringCharges([tx('2026-10-10', 'NETFLIX.COM', 15.49)], [sub()], [], TODAY)).toEqual([])
         expect(findRecurringCharges([tx('2026-10-10', 'NETFLIX.COM', 15.49)], [], ['netflix com'], TODAY)).toEqual([])
+    })
+})
+
+describe('findChargesWhilePaused', () => {
+    const paused = (over: Partial<Subscription> = {}) => sub({ status: 'paused', paused_at: '2026-10-01', ...over } as any)
+
+    it('points out a bank charge after you paused it', () => {
+        const list = [tx('2026-09-15', 'NETFLIX.COM', 15.49), tx('2026-10-15', 'NETFLIX.COM 866-579', 15.49)]
+        expect(findChargesWhilePaused([paused()], list)).toEqual([{
+            subscription: expect.objectContaining({ id: 's1' }),
+            charges: [expect.objectContaining({ date: '2026-10-15', amount: 15.49 })],
+            total: 15.49, latestDate: '2026-10-15',
+        }])
+    })
+
+    it('adds up several, newest last', () => {
+        const list = [tx('2026-11-15', 'Netflix', 17.99), tx('2026-10-15', 'Netflix', 15.49)]
+        const [found] = findChargesWhilePaused([paused()], list)
+        expect(found.charges.map(c => c.date)).toEqual(['2026-10-15', '2026-11-15'])
+        expect(found.total).toBe(33.48)
+        expect(found.latestDate).toBe('2026-11-15')
+    })
+
+    it('not charges on or before the day you paused it', () => {
+        expect(findChargesWhilePaused([paused()], [tx('2026-10-01', 'Netflix', 15.49), tx('2026-09-30', 'Netflix', 15.49)])).toEqual([])
+    })
+
+    it('not ones you already said to keep paused', () => {
+        const list = [tx('2026-10-15', 'Netflix', 15.49), tx('2026-11-15', 'Netflix', 15.49)]
+        const [found] = findChargesWhilePaused([paused({ paused_charges_seen_until: '2026-10-15' } as any)], list)
+        expect(found.charges.map(c => c.date)).toEqual(['2026-11-15'])
+        expect(findChargesWhilePaused([paused({ paused_charges_seen_until: '2026-11-15' } as any)], list)).toEqual([])
+    })
+
+    it("not other shopping at the same company, at a very different price", () => {
+        expect(findChargesWhilePaused([paused({ name: 'Amazon Prime', amount: 14.99 } as any)], [tx('2026-10-20', 'Amazon Prime', 86.4)])).toEqual([])
+    })
+
+    it("not active, cancelled or income subscriptions, nor charges the app added itself", () => {
+        const list = [tx('2026-10-15', 'Netflix', 15.49)]
+        expect(findChargesWhilePaused([sub({ status: 'active' })], list)).toEqual([])
+        expect(findChargesWhilePaused([paused({ type: 'income' } as any)], list)).toEqual([])
+        expect(findChargesWhilePaused([paused()], [tx('2026-10-15', 'Netflix', 15.49, { subscription_id: 's1' })])).toEqual([])
+    })
+
+    it("can't tell without a pause date, so says nothing", () => {
+        expect(findChargesWhilePaused([paused({ paused_at: null } as any)], [tx('2026-10-15', 'Netflix', 15.49)])).toEqual([])
     })
 })

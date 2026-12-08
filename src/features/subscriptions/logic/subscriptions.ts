@@ -18,6 +18,10 @@ export interface Subscription {
     status: SubscriptionStatus
     generated_through: string | null
     created_at: string
+    /** When it was paused (set by the database); empty unless paused */
+    paused_at?: string | null
+    /** Bank charges up to this date were already pointed out ("Keep paused") */
+    paused_charges_seen_until?: string | null
 }
 
 export const FREQUENCIES: Frequency[] = ['weekly', 'biweekly', 'monthly', 'yearly']

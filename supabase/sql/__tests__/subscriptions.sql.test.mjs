@@ -246,3 +246,39 @@ describe('preview and conversion of old recurring transactions', () => {
         assert.deepEqual(await one(`select count(*)::int c from (select 1 from transactions where subscription_id is not null group by subscription_id, date having count(*) > 1) x`), { c: 0 })
     })
 })
+
+describe('when a subscription was paused', () => {
+    beforeEach(async () => {
+        db = await freshDb()
+        await db.exec(sql('01_setup.sql'))
+        await as(ALICE)
+    })
+    const pausedAt = async () => (await one(`select paused_at::text p, paused_charges_seen_until::text s from subscriptions`))
+
+    it('is remembered when you pause it, and forgotten when you resume', async () => {
+        await addSubscription({ name: 'Netflix', amount: 15.99, frequency: 'monthly', start_date: '2026-01-15' })
+        await db.query(`update subscriptions set status = 'paused'`)
+        assert.equal((await pausedAt()).p, (await one(`select current_date::text d`)).d)
+        await db.query(`update subscriptions set paused_charges_seen_until = '2026-12-03'`)
+        await db.query(`update subscriptions set name = 'Netflix Premium'`)   // other changes keep the date
+        assert.equal((await pausedAt()).p, (await one(`select current_date::text d`)).d)
+        await db.query(`update subscriptions set status = 'active'`)
+        assert.deepEqual(await pausedAt(), { p: null, s: null })
+    })
+
+    it('one added already paused counts from then', async () => {
+        await addSubscription({ name: 'Gym', amount: 40, frequency: 'monthly', start_date: '2026-01-05', status: 'paused' })
+        assert.equal((await pausedAt()).p, (await one(`select current_date::text d`)).d)
+    })
+
+    it('subscriptions paused before this existed count from the last charge the app added', async () => {
+        await addSubscription({ name: 'Gym', amount: 40, frequency: 'monthly', start_date: '2026-01-05', status: 'paused', generated_through: '2026-09-05' })
+        await addSubscription({ name: 'Rent', amount: 900, frequency: 'monthly', start_date: '2026-01-01' })
+        await as('job')
+        await db.query(`update subscriptions set paused_at = null`)
+        await db.exec(sql('01_setup.sql'))
+        await as(ALICE)
+        const got = await rows(`select name, paused_at::text p from subscriptions order by name`)
+        assert.deepEqual(got, [{ name: 'Gym', p: '2026-09-05' }, { name: 'Rent', p: null }])
+    })
+})

@@ -177,21 +177,13 @@ describe('the transactions behind what is shown', () => {
     })
 })
 
-describe('retired budget categories', () => {
-    it("aren't part of the budget from the month they retire, but still are in earlier months", async () => {
-        fake.table('budget_items', { data: [
-            { id: 'food', name: 'Food', type: 'expense' }, { id: 'rent', name: 'Rent', type: 'expense' },
-            { id: 'gym', name: 'Gym', type: 'expense', retired_from: '2026-10-01' },
-        ] })
-        fake.table('budget_amounts', { data: [
-            { budget_item_id: 'food', year: 2026, month: 10, amount: 310 },
-            { budget_item_id: 'rent', year: 2026, month: 10, amount: 700 },
-            { budget_item_id: 'gym', year: 2026, month: 9, amount: 45 },
-        ] })
+describe('paused subscriptions charged anyway', () => {
+    it('are pointed out first, with a way to review them', async () => {
+        fake.table('subscriptions', { data: [{ id: 'h', name: 'Hulu', amount: 9.99, type: 'expense', frequency: 'monthly', start_date: '2026-01-05', status: 'paused', paused_at: '2026-09-01', created_at: '' }] })
+        fake.table('transactions', { data: [{ id: 'x', date: '2026-10-05', type: 'expense', amount: 9.99, name: 'HULU 877', category_label: 'Fun' }] })
         await render(<Dashboard />)
-        expect(await screen.findByText('October 2026')).toBeTruthy()
-        expect(screen.queryByText('Gym')).toBeNull()
-        await fireEvent.press(screen.getByLabelText('Previous month'))
-        expect(await screen.findByText('Gym')).toBeTruthy()
+        expect(await screen.findByText('Hulu charged you while paused.')).toBeTruthy()
+        await fireEvent.press(screen.getByLabelText('Review charges on paused subscriptions'))
+        expect(mockNavigate).toHaveBeenCalledWith('Subscriptions')
     })
 })

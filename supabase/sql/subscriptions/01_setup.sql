@@ -158,3 +158,38 @@ create policy "Users manage their own dismissed suggestions"
   to authenticated
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
+
+-- 7. When a subscription was paused ----------------------------------------------
+-- So a bank charge after that date can be pointed out: the company may still be billing you.
+-- paused_charges_seen_until: charges up to this date were already pointed out ("Keep paused").
+alter table public.subscriptions add column if not exists paused_at date;
+alter table public.subscriptions add column if not exists paused_charges_seen_until date;
+
+create or replace function public.remember_when_paused()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.status = 'paused' then
+    if tg_op = 'INSERT' or old.status is distinct from 'paused' then
+      new.paused_at := current_date;
+      new.paused_charges_seen_until := null;
+    end if;
+  else
+    new.paused_at := null;
+    new.paused_charges_seen_until := null;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists remember_when_paused on public.subscriptions;
+create trigger remember_when_paused
+  before insert or update on public.subscriptions
+  for each row execute function public.remember_when_paused();
+
+-- Subscriptions paused before this was added: count from the last charge the app added for them
+update public.subscriptions
+   set paused_at = coalesce(generated_through, created_at::date)
+ where status = 'paused' and paused_at is null;
