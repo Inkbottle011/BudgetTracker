@@ -34,3 +34,9 @@ it('shows money taken out of savings as that, not as negative savings', async ()
     expect(screen.getByText('$1,200.00')).toBeTruthy()
     expect(screen.queryByText('Saved')).toBeNull()
 })
+
+it('paces against what the plan expects by today, so rent paid on the 1st is not "ahead"', async () => {
+    // Dec 9: rent (1,200, due the 1st) plus 9 days of a 400 grocery plan is 1,316 expected
+    await render(<SpendingSummary {...base} spent={1300} planned={1600} elapsed={9 / 31} expected={1316.13} remainingDays={22} />)
+    expect(screen.getByText('$300.00 left for the next 22 days. Right on track.')).toBeTruthy()
+})

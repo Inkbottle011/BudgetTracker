@@ -83,6 +83,7 @@ export default function Dashboard() {
                     spent={logic.summary.spent}
                     planned={logic.plannedTotal}
                     elapsed={logic.elapsed}
+                    expected={logic.expectedByToday}
                     income={logic.summary.income}
                     saved={logic.summary.saved}
                     left={logic.summary.left}

@@ -12,8 +12,24 @@ The Dashboard is the summary of one period: a **day**, **week** (Monday to Sunda
 ## Spending against your plan
 
 The top panel shows what you've spent compared with what you planned for the period. A marker shows
-where you'd be if you spent evenly through it, so you can tell at a glance whether you're ahead or
-behind. Beside it are what you **earned**, **saved** and have **left**.
+where your plan says you'd be by today, so you can tell at a glance whether you're ahead or behind.
+Beside it are what you **earned**, **saved** and have **left**.
+
+### Bills paid once a month
+
+Most categories, like groceries, are spread evenly over the month: a week gets about a quarter of
+the month's plan. Things you pay in one go each month, like **rent**, insurance or a phone bill, are
+different. Their whole plan counts on the day you pay them, so:
+
+- the week you pay rent isn't shown as over budget, and the other weeks don't look like they have
+  rent money to spare
+- paying rent on the 1st doesn't make you look ahead of your plan for the month
+- a monthly paycheck counts on payday
+
+The app spots these by itself. Over the last six months, a category counts when one payment makes up
+almost all of what you paid in it each month, and is at least half of that month's plan. Its bar
+says **paid once a month**. Before you've paid it in a month, it's expected on the day you paid it
+last time.
 
 Charges your bank hasn't posted yet aren't counted. If there are any, a line underneath says
 "Plus $12.50 pending at your bank, not counted until it posts."

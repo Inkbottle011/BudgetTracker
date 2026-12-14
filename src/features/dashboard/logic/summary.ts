@@ -2,6 +2,7 @@
 import { isSavingsAccount, BankAccountRow, PendingCharge, nextPaymentDue } from '../../bank/api'
 import { localToday } from '../../../shared/dates'
 import { sumByType, netSpent, netSaved, actualAmount } from './calculations'
+import { findPaidMonthly, payDate, PaidMonthly } from './paidMonthly'
 
 export type Period = 'day' | 'week' | 'month' | 'year'
 /** Dates as 'YYYY-MM-DD'; start is included, end is not. */
@@ -64,8 +65,11 @@ export const inRange = (date: string, r: Range) => {
     return d >= r.start && d < r.end
 }
 
-/** Your plan for a budget item over the range: each month's amount spread evenly over its days. */
-export function plannedForRange(amounts: { budget_item_id: string; month: number; year?: number; amount: number | string }[], itemId: string, r: Range): number {
+/**
+ * Your plan for a budget item over the range: each month's amount spread evenly over its days. Things
+ * paid in one go each month (`paid`, like rent) count all at once, on the day they're paid.
+ */
+export function plannedForRange(amounts: { budget_item_id: string; month: number; year?: number | null; amount: number | string }[], itemId: string, r: Range, paid?: PaidMonthly): number {
     const mine = amounts.filter(a => a.budget_item_id === itemId)
     let total = 0
     let day = r.start
@@ -76,7 +80,8 @@ export function plannedForRange(amounts: { budget_item_id: string; month: number
         const days = daysBetween(day, until)
         const amount = mine.filter(a => a.month === m && (a.year === undefined || a.year === null || a.year === y))
             .reduce((s, a) => s + Number(a.amount), 0)
-        total += amount * (days / daysInMonth(y, m))
+        if (!paid) total += amount * (days / daysInMonth(y, m))
+        else if (inRange(payDate(paid, y, m), { start: day, end: until })) total += amount
         day = until
     }
     return round(total)
@@ -104,20 +109,33 @@ export function periodSummary(list: Tx[], r: Range) {
     return { income, spent, saved, left: round(income - spent) }
 }
 
-export interface BudgetRow { name: string; planned: number; spent: number; left: number }
+export interface BudgetRow {
+    name: string; planned: number; spent: number; left: number
+    /** Paid in one go each month (like rent): its plan counts on the day it's paid */
+    paidMonthly?: boolean
+}
+
+/** The part of the range up to and including today. */
+const upToToday = (r: Range, today: string): Range => {
+    const tomorrow = addDaysTo(today, 1)
+    return { start: r.start, end: tomorrow < r.end ? tomorrow : r.end }
+}
 
 /**
  * One row per spending category: your budget's categories, plus any you spent in without a budget.
- * Overspent categories first (most over first), then by amount spent.
+ * Overspent categories first (most over first), then by amount spent. `expectedByToday` is what the
+ * plan says you'd have spent by the end of today.
  */
-export function budgetRows(items: { id: string; name: string; type: string }[], amounts: any[], list: Tx[], r: Range) {
+export function budgetRows(items: { id: string; name: string; type: string }[], amounts: any[], list: Tx[], r: Range, today = localToday()) {
     const periodList = list.filter(t => inRange(t.date, r))
     const spending = items.filter(i => i.type === 'expense')
+    const paid = findPaidMonthly(spending, amounts, list, today)
     const rows: BudgetRow[] = spending.map(i => {
-        const planned = plannedForRange(amounts, i.id, r)
+        const planned = plannedForRange(amounts, i.id, r, paid[i.id])
         const spent = round(actualAmount(periodList as any, i.name, 'expense'))
-        return { name: i.name, planned, spent, left: round(planned - spent) }
+        return { name: i.name, planned, spent, left: round(planned - spent), ...(paid[i.id] && { paidMonthly: true }) }
     })
+    const expectedByToday = round(spending.reduce((s, i) => s + plannedForRange(amounts, i.id, upToToday(r, today), paid[i.id]), 0))
     const known = new Set(spending.map(i => i.name))
     const others = new Set(periodList.filter(t => (t.type === 'expense' || t.type === 'reimbursement') && t.category_label && !known.has(t.category_label))
         .map(t => String(t.category_label)))
@@ -130,16 +148,18 @@ export function budgetRows(items: { id: string; name: string; type: string }[], 
 
     const uncategorized = round(netSpent(periodList.filter(t => !(t.category_label ?? '').trim()) as any))
     const totalPlanned = round(rows.reduce((s, r) => s + r.planned, 0))
-    return { rows, uncategorized, totalPlanned }
+    return { rows, uncategorized, totalPlanned, expectedByToday }
 }
 
-/** Income and savings categories against the plan. */
-export function goalRows(items: { id: string; name: string; type: string }[], amounts: any[], list: Tx[], r: Range) {
+/** Income and savings categories against the plan. A monthly paycheck counts on payday. */
+export function goalRows(items: { id: string; name: string; type: string }[], amounts: any[], list: Tx[], r: Range, today = localToday()) {
     const periodList = list.filter(t => inRange(t.date, r))
-    return items.filter(i => i.type === 'income' || i.type === 'savings').map(i => ({
+    const goals = items.filter(i => i.type === 'income' || i.type === 'savings')
+    const paid = findPaidMonthly(goals, amounts, list, today)
+    return goals.map(i => ({
         name: i.name,
         type: i.type,
-        planned: plannedForRange(amounts, i.id, r),
+        planned: plannedForRange(amounts, i.id, r, paid[i.id]),
         actual: round(actualAmount(periodList as any, i.name, i.type)),
     }))
 }
