@@ -76,6 +76,11 @@ describe('BudgetList', () => {
         expect(screen.queryByText('Unused')).toBeNull()
     })
 
+    it('says when a category is paid once a month, like rent', async () => {
+        await render(<BudgetList {...props} rows={[{ name: 'Rent', planned: 1200, spent: 1200, left: 0, paidMonthly: true }]} />)
+        expect(screen.getByText('$1,200.00 of $1,200.00 · paid once a month')).toBeTruthy()
+    })
+
     it('links uncategorized spending to categorizing, and the title to editing the budget', async () => {
         await render(<BudgetList {...props} />)
         await fireEvent.press(screen.getByText('Give these a category'))

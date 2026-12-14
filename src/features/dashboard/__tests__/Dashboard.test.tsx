@@ -51,7 +51,20 @@ it('switches to this week, Monday to Sunday, with the plan spread over the days'
     expect(screen.getByText('Oct 12 – 18')).toBeTruthy()
     expect(screen.getByText('Spent this week')).toBeTruthy()
     expect(screen.getAllByText('$12.00').length).toBeGreaterThan(0)
-    expect(screen.getByText('of $228.06 planned')).toBeTruthy()   // (310 + 700) / 31 * 7
+    // Food's 310 spread over October: 7 days of it. Rent was paid in one go on Oct 1, so none of it is here.
+    expect(screen.getByText('of $70.00 planned')).toBeTruthy()
+})
+
+it("doesn't call the week you paid rent over budget", async () => {
+    await render(<Dashboard />)
+    await screen.findByText('October 2026')
+    await fireEvent.press(screen.getByText('Week'))
+    await fireEvent.press(screen.getByLabelText('Previous week'))
+    await fireEvent.press(screen.getByLabelText('Previous week'))
+    expect(screen.getByText('Sep 28 – Oct 4')).toBeTruthy()
+    expect(screen.getByText('of $740.00 planned')).toBeTruthy()   // all of rent, plus 4 October days of food
+    expect(screen.getByText('$40.00 under your plan.')).toBeTruthy()
+    expect(screen.queryByText(/over your plan/)).toBeNull()
 })
 
 it('switches to a single day and steps back to yesterday, with a way back to today', async () => {

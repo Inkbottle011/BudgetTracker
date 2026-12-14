@@ -8,6 +8,9 @@ interface Props {
     spent: number
     planned: number               // total spending budget for the period (0 = none set)
     elapsed: number               // 0..1 of the period gone by
+    /** What the plan expects spent by the end of today. Things paid once a month (like rent) count
+     *  in full once they're due, so paying rent on the 1st isn't "ahead". Defaults to an even spread. */
+    expected?: number
     income: number
     saved: number
     left: number                  // income - spent
@@ -20,12 +23,13 @@ interface Props {
  * The top of the dashboard: how much you've spent against your plan, with a marker for where
  * you'd be if you spent evenly, plus what came in, what you saved and what's left.
  */
-export function SpendingSummary({ heading, spent, planned, elapsed, income, saved, left, remainingDays, wide, pending = 0 }: Props) {
+export function SpendingSummary({ heading, spent, planned, elapsed, expected = planned * elapsed, income, saved, left, remainingDays, wide, pending = 0 }: Props) {
     const { c: C } = useTheme()
     const styles = useStyles(makeStyles)
     const hasPlan = planned > 0
     const share = hasPlan ? spent / planned : 0
-    const expected = planned * elapsed
+    // The marker: where you'd be today if you stuck to the plan
+    const mark = hasPlan ? Math.min(1, expected / planned) : 0
     const ahead = spent - expected           // > 0: spending faster than planned
     const over = hasPlan && spent > planned
 
@@ -49,7 +53,7 @@ export function SpendingSummary({ heading, spent, planned, elapsed, income, save
                 {hasPlan && (
                     <View style={styles.meter} accessibilityLabel={`${Math.round(share * 100)}% of your plan spent`}>
                         <View style={[styles.fill, { width: `${Math.min(100, share * 100)}%` }, over && styles.fillOver]} />
-                        {elapsed > 0 && elapsed < 1 && <View style={[styles.today, { left: `${elapsed * 100}%` }]} accessibilityLabel="Today" />}
+                        {elapsed > 0 && elapsed < 1 && <View style={[styles.today, { left: `${mark * 100}%` }]} accessibilityLabel="Today" />}
                     </View>
                 )}
                 <Text style={styles.note}><Private kind="totals">{note}</Private></Text>

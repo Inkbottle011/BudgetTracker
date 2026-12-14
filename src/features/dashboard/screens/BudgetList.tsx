@@ -48,7 +48,7 @@ export function BudgetList({ title, rows, uncategorized, goals, onCategorize, on
                         <View style={styles.track}>
                             <View style={[styles.fill, { width: `${share * 100}%`, backgroundColor: barColor }]} />
                         </View>
-                        <Text style={[styles.detail, tabular]}><Private kind="budget">{r.planned > 0 ? `${money(r.spent)} of ${money(r.planned)}` : `${money(r.spent)} spent`}</Private></Text>
+                        <Text style={[styles.detail, tabular]}><Private kind="budget">{r.planned > 0 ? `${money(r.spent)} of ${money(r.planned)}${r.paidMonthly ? ' · paid once a month' : ''}` : `${money(r.spent)} spent`}</Private></Text>
                     </TouchableOpacity>
                 )
             })}

@@ -60,8 +60,8 @@ export function useDashboardLogic() {
     const title = periodTitle(view, range, today)
     const isCurrent = today >= range.start && today < range.end
     const summary = periodSummary(forTotals, range)
-    const budget = budgetRows(budgetItems, budgetAmounts, forTotals, range)
-    const goals = goalRows(budgetItems, budgetAmounts, forTotals, range)
+    const budget = budgetRows(budgetItems, budgetAmounts, forTotals, range, today)
+    const goals = goalRows(budgetItems, budgetAmounts, forTotals, range, today)
 
     const monthName = MONTH_NAMES[+range.start.slice(5, 7) - 1]
     const heading = view === 'day' ? (title === 'Today' ? 'Spent today' : `Spent on ${title}`)
@@ -109,7 +109,7 @@ export function useDashboardLogic() {
         prev: () => setAnchor(a => shiftAnchor(view, a, -1)),
         next: () => setAnchor(a => shiftAnchor(view, a, 1)),
         goToday: () => setAnchor(today),
-        summary, plannedTotal: budget.totalPlanned,
+        summary, plannedTotal: budget.totalPlanned, expectedByToday: budget.expectedByToday,
         elapsed: periodElapsed(range, today), daysLeft: daysLeftAfterToday(range, today),
         budget, goals, upcoming, recent, bank, updatedAt, possibleSubscriptions, pendingSpent,
         reloadAccounts: () => { loadAccountBalances().then(setAccounts).catch(() => {}) },

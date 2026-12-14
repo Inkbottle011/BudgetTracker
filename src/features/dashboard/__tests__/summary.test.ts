@@ -120,7 +120,7 @@ describe('budgetRows', () => {
     it('one row per spending category: spent vs planned, left or over; overspent first, then by amount', () => {
         const r = budgetRows(items, amounts, list, periodRange('month', '2026-10-12'))
         expect(r.rows).toEqual([
-            { name: 'Entertainment', planned: 100, spent: 120, left: -20 },
+            { name: 'Entertainment', planned: 100, spent: 120, left: -20, paidMonthly: true },   // one payment, all of its plan
             { name: 'Food', planned: 400, spent: 120, left: 280 },
             { name: 'Gifts', planned: 0, spent: 25, left: -25 },
             { name: 'Subscriptions', planned: 0, spent: 0, left: 0 },
